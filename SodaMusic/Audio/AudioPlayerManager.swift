@@ -1018,13 +1018,13 @@ final class AudioPlayerManager: ObservableObject {
             var cover: URL?
 
             if let raw = try? await JSSourceEngine.shared.resolveLyric(song: song, sourceID: sourceID),
-               let raw, !raw.isEmpty {
+               !raw.isEmpty {
                 LXAssetStore.shared.saveLyric(raw, songID: song.id)
                 lyrics = LyricsParser.parse(raw)
             }
 
             if let pic = try? await JSSourceEngine.shared.resolvePic(song: song, sourceID: sourceID),
-               let pic, !pic.isEmpty, let url = URL(string: pic) {
+               !pic.isEmpty, let url = URL(string: pic) {
                 LXAssetStore.shared.savePic(pic, songID: song.id)
                 cover = url
             }
@@ -1068,11 +1068,11 @@ final class AudioPlayerManager: ObservableObject {
             var resolved: String?
             var translation: String?
             if let lyric = try? await MusicFreeEngine.shared.lyric(pluginID: pluginID, music: music),
-               let lyric, !lyric.main.isEmpty {
+               !lyric.main.isEmpty {
                 resolved = lyric.main
                 translation = lyric.translation
             } else if let word = try? await MusicFreeEngine.shared.wordByWordLyric(pluginID: pluginID, music: music),
-                      let word, !word.isEmpty {
+                      !word.isEmpty {
                 resolved = word
             }
             guard let resolved else { return }

@@ -192,7 +192,7 @@ enum EQTap {
     }
 
     private static func box(_ tap: MTAudioProcessingTap) -> EQTapBox? {
-        guard let storage = MTAudioProcessingTapGetStorage(tap) else { return nil }
+        let storage = MTAudioProcessingTapGetStorage(tap)
         return Unmanaged<EQTapBox>.fromOpaque(storage).takeUnretainedValue()
     }
 

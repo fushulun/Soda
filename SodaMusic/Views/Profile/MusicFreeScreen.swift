@@ -536,6 +536,18 @@ struct MusicFreeScreen: View {
         MFBridge.register(music, pluginID: currentPlugin?.id)
     }
 
+    /// 进页面时顺手验一下已存账号，失效的打个标记（列表里显红色）
+    private func verifyAccounts() async {
+        for plugin in engine.plugins where accounts.isLoggedIn(plugin.id) {
+            let valid = await MusicFreeEngine.shared.verifyAccount(pluginID: plugin.id)
+            if !valid {
+                accounts.markExpired(plugin.id)
+            } else {
+                accounts.clearExpired(plugin.id)
+            }
+        }
+    }
+
     private func importFromURL() {
         let link = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !link.isEmpty else { return }

@@ -11,6 +11,7 @@ import Combine
 
 import ActivityKit
 import UIKit
+import SwiftUI
 
 @MainActor
 final class LiveActivityManager {

@@ -174,11 +174,9 @@ final class MusicFreeEngine: ObservableObject {
         context.setObject(module, forKeyedSubscript: "module" as NSString)
         context.setObject(exports, forKeyedSubscript: "exports" as NSString)
 
+        // 元信息探测不需要用户变量，给个空对象占位就行
         let env = JSValue(newObjectIn: context)!
         let variableObject = JSValue(newObjectIn: context)!
-        for (key, value) in variables {
-            variableObject.setObject(value, forKeyedSubscript: key as NSString)
-        }
         env.setObject(variableObject, forKeyedSubscript: "userVariables" as NSString)
         context.setObject(env, forKeyedSubscript: "env" as NSString)
 

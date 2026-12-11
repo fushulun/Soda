@@ -89,12 +89,12 @@ enum WordLyricConverter {
             if let dict = item as? [String: Any] {
                 let text = (dict["text"] as? String) ?? (dict["word"] as? String) ?? ""
                 guard !text.isEmpty else { continue }
-                let start = number(dict["start"] ?? dict["time"] ?? dict["t"])
+                let start = number(dict["start"] ?? dict["time"] ?? dict["t"]) ?? 0
                 let end = number(dict["end"] ?? dict["stop"] ?? dict["e"]) ?? start
                 entries.append(Entry(start: start, end: max(end, start), text: text))
             } else if let arr = item as? [Any], arr.count >= 2 {
                 guard let text = arr.last as? String, !text.isEmpty else { continue }
-                let start = number(arr[0])
+                let start = number(arr[0]) ?? 0
                 let end = arr.count >= 3 ? (number(arr[1]) ?? start) : start
                 entries.append(Entry(start: start, end: max(end, start), text: text))
             } else if let text = item as? String, !text.isEmpty {

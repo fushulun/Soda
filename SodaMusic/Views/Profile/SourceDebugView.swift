@@ -63,7 +63,7 @@ struct SourceDebugView: View {
                         qualityPicker
                         searchSection
                         musicInfoEditor
-                        actions
+                        actions()
                         resultBox
                     }
                     Color.clear.frame(height: 20)
@@ -303,7 +303,7 @@ struct SourceDebugView: View {
         }
     }
 
-    private func actions: some View {
+    private func actions() -> some View {
         HStack(spacing: 10) {
             Button(action: run) {
                 HStack(spacing: 6) {

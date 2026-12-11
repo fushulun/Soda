@@ -59,7 +59,7 @@ final class LinkCache: ObservableObject {
             .map { $0.key }
 
         for id in victims { links.removeValue(forKey: id) }
-        persist()
+        save()
         return victims.count
     }
 

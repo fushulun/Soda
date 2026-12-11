@@ -349,14 +349,22 @@ struct PlayingBars: View {
             let t = ctx.date.timeIntervalSinceReferenceDate
             HStack(alignment: .bottom, spacing: 2.5) {
                 ForEach(0..<4, id: \.self) { i in
-                    let wave = abs(sin(t * (2.4 + Double(i) * 0.42) + Double(i) * 1.3))
                     Capsule()
                         .fill(color)
-                        .frame(width: 3, height: active ? 3 + (height - 3) * wave : 3)
+                        .frame(width: 3, height: barHeight(index: i, time: t))
                 }
             }
             .frame(height: height, alignment: .bottom)
         }
+    }
+
+    /// 拆出来是为了让编译器好推类型（写在 ViewBuilder 里会超时）
+    private func barHeight(index: Int, time: TimeInterval) -> CGFloat {
+        guard active else { return 3 }
+        let speed = 2.4 + Double(index) * 0.42
+        let phase = Double(index) * 1.3
+        let wave = abs(sin(time * speed + phase))
+        return 3 + (height - 3) * CGFloat(wave)
     }
 }
 
