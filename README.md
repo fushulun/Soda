@@ -1620,7 +1620,48 @@ node tools/probe-mf.mjs <插件.js>        # MusicFree：依赖 + search + 取�
 
 ---
 
-## 十、推送到 GitHub
+## 十、换图标 / 换名字
+
+### 图标
+
+`SodaMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`，1024×1024，**不能带透明通道**。
+
+现在这张是脚本画的（汽水绿渐变 + 白色 EQ 竖条），想改风格就改 `tools/make-icon.py`
+里的 `TOP_LEFT` / `BOTTOM_RIGHT` / `BARS` 三个常量，然后：
+
+```bash
+python tools/make-icon.py
+```
+
+换了设计稿的话，直接替换同名 PNG、保持 1024×1024 + 无 alpha 即可，
+`Contents.json` 是 iOS 单尺寸格式（`"platform": "ios", "size": "1024x1024"`），不用改。
+
+> 有 alpha 通道的话 App Store 会拒包，导出时记得选「无透明」。
+
+### 名字
+
+两个概念别搞混：
+
+| 键 | 显示在哪 |
+|---|---|
+| `CFBundleDisplayName` | 主屏图标下面那行字 |
+| `CFBundleName` | 系统内部/设置里的名字（默认跟 target 同名） |
+
+想改主屏名字，**改生成器里的常量**，别去改 pbxproj：
+
+```js
+// tools/gen-xcodeproj.mjs 第 22 行左右
+const APP_DISPLAY_NAME = "汽水音乐";
+const WIDGET_DISPLAY_NAME = "汽水音乐";
+```
+
+改完 `node tools/gen-xcodeproj.mjs` 重新生成就是新名字。
+
+Widget 扩展的名字单独一个常量，因为主屏上小组件列表里显示的是它自己的名字。
+
+---
+
+## 十一、推送到 GitHub
 
 仓库里已经准备好了：
 
@@ -1649,7 +1690,7 @@ git push -u origin main
 
 ---
 
-## 十一、生成 ipa
+## 十二、生成 ipa
 
 **需要 macOS + Xcode**——Windows 上编不了 Swift，本仓库只能在 Mac 上出包。
 
@@ -1689,7 +1730,7 @@ TEAM_ID=ABCDE12345 ./tools/build-ipa.sh --method app-store
 
 ---
 
-## 十二、还没做的（想做随时说）
+## 十三、还没做的（想做随时说）
 
 **音源协议侧**
 

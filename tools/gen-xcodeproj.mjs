@@ -18,6 +18,9 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const SRC_DIR = path.join(ROOT, "SodaMusic");        // 源码根目录
 const PROJ_NAME = "SodaMusic";                        // 工程名 / target 名
 const BUNDLE_ID = "com.soda.music";
+// 主屏显示的名字（改这里，别去改 pbxproj）
+const APP_DISPLAY_NAME = "汽水音乐";
+const WIDGET_DISPLAY_NAME = "汽水音乐";
 const WIDGET_NAME = "SodaMusicWidget";                 // 小组件扩展 target
 const WIDGET_BUNDLE_ID = "com.soda.music.widget";
 const WIDGET_DIR = path.join(ROOT, WIDGET_NAME);
@@ -475,7 +478,7 @@ const targetCommon = [
   `DEVELOPMENT_ASSET_PATHS = "\\"${PROJ_NAME}/Preview Content\\"";`,
   "ENABLE_PREVIEWS = YES;",
   "GENERATE_INFOPLIST_FILE = YES;",
-  'INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";',
+  `INFOPLIST_KEY_CFBundleDisplayName = "${APP_DISPLAY_NAME}";`,
   "INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;",
   "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;",
   "INFOPLIST_KEY_UIBackgroundModes = audio;",
@@ -501,7 +504,7 @@ const widgetSettings = [
   "CURRENT_PROJECT_VERSION = 1;",
   "GENERATE_INFOPLIST_FILE = YES;",
   `INFOPLIST_FILE = "${WIDGET_NAME}/Info.plist";`,
-  'INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";',
+  `INFOPLIST_KEY_CFBundleDisplayName = "${WIDGET_DISPLAY_NAME}";`,
   'INFOPLIST_KEY_NSHumanReadableCopyright = "";',
   'LD_RUNPATH_SEARCH_PATHS = (',
   `${T}${T}${T}${T}${T}"$(inherited)",`,
