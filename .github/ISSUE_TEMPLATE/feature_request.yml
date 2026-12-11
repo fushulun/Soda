@@ -1,0 +1,48 @@
+name: 功能建议
+description: 想加什么功能，或者哪里用着别扭
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        建议先翻一下 `README.md` 的功能清单（45 项）和「还没做的」那节，
+        避免提已经在做的或者明确不做的。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的场景
+      description: 不用先想解决方案，说清楚什么时候觉得不好用就行
+      placeholder: 通勤时想快速把整张专辑塞进队列，现在得一首首点
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望它怎么工作
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 大概属于哪块
+      options:
+        - 播放体验
+        - 音源 / 插件
+        - 歌词
+        - 数据与设置
+        - 系统集成（锁屏 / 灵动岛 / 蓝牙）
+        - 其他
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意自己提 PR 实现
+          required: false

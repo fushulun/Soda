@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 先读 README
+    url: https://github.com/fushulun/Soda#readme
+    about: 功能清单、构建命令、常见限制都写在这里
+  - name: 音源从哪来
+    url: https://github.com/fushulun/Soda#九自检与体检
+    about: 这个仓库不附带音源脚本，需要自己准备；导入方式见「在线导入 + 内置示例源」

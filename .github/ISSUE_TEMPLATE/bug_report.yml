@@ -1,0 +1,72 @@
+name: Bug 反馈
+description: 播放、音源、歌词、界面出问题时用这个
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。填之前先确认两件事：
+        1. `README.md` 里「自检与体检」那节的三条命令都跑过了；
+        2. 代码是从仓库最新 `main` 拉的（不是很久以前的 zip）。
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: 问题模块
+      options:
+        - 播放 / 队列 / AutoMix
+        - 音源解析（洛雪 LX）
+        - MusicFree 插件
+        - 歌词（解析 / 对齐 / 翻译 / 导入）
+        - 下载
+        - 界面与交互
+        - 灵动岛 / 锁屏 / 后台
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      placeholder: iPhone 15 Pro / iOS 17.4 / Xcode 15.4 / 真机（或模拟器）
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 播放某首歌
+        2. 点「音效」改成低音预设
+        3. 音频卡顿
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果 vs 实际结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 控制台报错、Xcode 警告、或界面截图都可以直接贴进来
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 截图和日志里没有我的 cookie、token、账号信息
+          required: true
+        - label: 这个问题在最新 main 上仍然存在
+          required: true
