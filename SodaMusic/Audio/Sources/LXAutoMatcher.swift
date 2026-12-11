@@ -86,9 +86,46 @@ final class LXAutoMatcher: ObservableObject {
             }
         }
 
+        if best == nil {
+            best = await platformMatch(song: song)
+        }
+
         guard let best else { return nil }
         store(best.0, for: song.id)
         return best.0
+    }
+
+    /// 音源自己没有 search 时：直接调平台搜索接口补 ID（网易 / QQ / 酷狗）
+    private func platformMatch(song: Song) async -> (LXMatch, Int)? {
+        var best: (LXMatch, Int)?
+
+        for source in JSSourceEngine.shared.sources where source.enabled {
+            let platforms = (source.capabilities ?? [])
+                .filter { $0.actions.contains("musicUrl") }
+                .map(\.id)
+                .filter { PlatformSearch.supportedPlatforms.contains($0) }
+
+            for platform in platforms {
+                guard let hit = await PlatformSearch.bestMusicInfo(platform: platform,
+                                                                   title: song.title,
+                                                                   artist: song.artist,
+                                                                   duration: song.duration) else { continue }
+                guard let data = try? JSONSerialization.data(withJSONObject: hit.musicInfo),
+                      let json = String(data: data, encoding: .utf8) else { continue }
+
+                let match = LXMatch(sourceID: source.id,
+                                    sourceKey: platform,
+                                    musicInfoJSON: json,
+                                    title: hit.title,
+                                    artist: hit.artist,
+                                    matchedAt: Date().timeIntervalSince1970)
+                // 平台搜索已经按分数筛过，这里给个固定分，先到先得
+                if best == nil { best = (match, 70) }
+            }
+            if best != nil { break }
+        }
+
+        return best
     }
 
     /// 打分：标题完全一致最高，其次包含；歌手对上加分；时长接近加分
