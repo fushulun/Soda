@@ -1857,6 +1857,19 @@ gh release create v0.1.0 build/SodaMusic.ipa \
 
 个人账号每月 500 分钟免费额度，`mac_mini_m2` 一次构建大约 5–8 分钟。
 
+### 为什么 ipa 不在 GitHub Actions 上出
+
+GitHub 的 Linux runner 没有 Xcode，跑不了 `xcodebuild`；`macos-14` runner 需要账号能使用
+macOS 配额（免费额度里通常要先开通账单/额度）。这个项目实测过：
+
+```
+runs-on: macos-14  →  启动 1 秒后 cancelled，0 个步骤
+```
+
+`.github/workflows/ios-build.yml` 是给"以后能用 macOS runner"准备的：
+macOS 配额可用了，或者挂一台自托管 Mac runner，它就会直接产出 ipa 并挂到 Release。
+**当前出包请走下面的 Codemagic。**
+
 ### 先跑未签名
 
 选 `ios-unsigned` → **Start new build** → 分支 `main`。
