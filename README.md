@@ -1841,8 +1841,25 @@ song 没有 musicInfo
 
 于是「首页那 6 首演示歌」在导入音源后点开就能唱真实音频，不用去调试台手填 ID。
 
-**前提：音源得声明 `search`。** 只声明 `musicUrl` 的源（比如一些聚合源）走不了这条路，
-界面上会明确告诉用户"这个音源没有声明 search，只能靠调试台填 ID"。
+**音源没有 `search` 怎么办**：直接自己调平台搜索接口补 ID——网易云、QQ、酷狗的公开搜索都能用。
+
+```
+音源没有 search（大多数洛雪源都是这样）
+  → 看它声明了哪些 musicUrl 平台（wy / tx / kg …）
+  → 按平台调公开搜索接口，拿 songmid / hash / media_mid
+  → 按歌名（80/45）+ 歌手（30）+ 时长（±3s 15 / ±8s 8）打分，≥50 分才算
+  → 拼成洛雪脚本要的 musicInfo 塞进去
+```
+
+三个接口都不需要登录：
+
+| 平台 | 接口 |
+|---|---|
+| 网易 | `music.163.com/api/search/get/web` |
+| QQ | `c.y.qq.com/soso/fcgi-bin/client_search_cp` |
+| 酷狗 | `mobilecdn.kugou.com/api/v3/search/song` |
+
+所以像「椰子音源」这种只声明 `musicUrl` 的聚合源，现在也能放首页那 6 首歌了。
 
 ### 源内搜歌
 
