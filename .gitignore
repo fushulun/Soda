@@ -1,13 +1,65 @@
-# 系统文件
+# ---------- 系统文件 ----------
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# 编辑器
-.vscode/
-.idea/
 *.swp
 *.swo
 
-# 日志
+# ---------- Xcode 工程 ----------
+# 用户状态与界面布局
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+*.xcbookmark
+
+# 构建产物
+DerivedData/
+build/
+*.moved-aside
+*.hmap
+*.ipa
+*.app
+*.appex
+*.framework
+*.dSYM
+*.dSYM.zip
+
+# 自动生成的源码
+*.Generated.h
+*.Generated.m
+DerivedSources/
+
+# ---------- Swift Package Manager ----------
+.build/
+.swiftpm/
+# 说明：可执行 App 通常提交 Package.resolved；纯库可忽略
+Package.resolved
+
+# ---------- CocoaPods ----------
+Pods/
+Pods-*.xcconfig
+# 若需保留 Podfile.lock 可注释下一行
+Podfile.lock
+
+# ---------- Carthage ----------
+Carthage/Build/
+# Cartfile.resolved 建议提交，不忽略
+
+# ---------- 包管理 / 依赖 ----------
+Carthage/Checkouts/
+
+# ---------- 编辑器 ----------
+.vscode/
+.idea/
+*.swm
+*.swp
+*.swo
+
+# ---------- 日志与缓存 ----------
 *.log
+*.xcarchive
+*.playgroundground
+
+# ---------- 安装包 ----------
+*.xcarchive
+*.dmg
