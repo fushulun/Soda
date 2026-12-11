@@ -1882,6 +1882,19 @@ App Store Connect 选 **API key** 方式填入 → 集成名写 **`SodaAppStoreK
 会给 `xcodebuild` 带上 `-authenticationKeyPath` 等参数，
 连 Widget 扩展的 App ID 和描述文件都由 Xcode 自己创建，不用手动去开发者后台点。
 
+### 命令行触发（不用点网页）
+
+```bash
+export CM_API_TOKEN=...   # Codemagic → Teams → Integrations → API token
+export CM_APP_ID=...      # 应用设置页 URL 里那段
+
+./tools/trigger-codemagic.sh              # 跑 ios-unsigned
+./tools/trigger-codemagic.sh ios-signed   # 跑签名工作流
+./tools/trigger-codemagic.sh --status <buildId>
+```
+
+脚本会打印 build id 和进度页地址，适合塞进自己的发布脚本里。
+
 ### 常见坑
 
 - **yaml 位置**：必须在仓库根目录（和 `README.md` 同级），放进子目录 Codemagic 找不到
