@@ -79,7 +79,7 @@ final class JSCTimerHub {
         lock.unlock()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-        return JSValue(newNumber: Double(id), in: context)
+        return JSValue(double: Double(id), in: context)
     }
 
     private func scheduleRepeating(_ fn: JSValue, milliseconds: Double) -> JSValue {
@@ -100,7 +100,7 @@ final class JSCTimerHub {
         sources[id] = timer
         lock.unlock()
 
-        return JSValue(newNumber: Double(id), in: context)
+        return JSValue(double: Double(id), in: context)
     }
 
     func cancel(_ id: Int32) {
