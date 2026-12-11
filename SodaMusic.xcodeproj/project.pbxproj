@@ -23,6 +23,7 @@
 		B7AE4721E4C3D67188D00ACC /* NowPlayingCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0735C6B136BD0B540D80C2DD /* NowPlayingCenter.swift */; };
 		C49D82B8217D310E19EE630F /* PlaybackSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EDB6FC538B4474F9D3E8571 /* PlaybackSettings.swift */; };
 		0632E66B0A48681974AAC752 /* LinkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7967BF3316416CA1DD2535 /* LinkProbe.swift */; };
+		A882D5D4744320DE53B1F53A /* LXAutoMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A54F95C9D82F0FFE3B1CD46 /* LXAutoMatcher.swift */; };
 		FED7FB3479E605DDF3FD7FB8 /* PlaybackSourceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */; };
 		AA9544F6A2B5DB4B8461EEE3 /* SourceLatencyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */; };
 		6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */; };
@@ -62,6 +63,7 @@
 		DE3A7921D4AFD7792BDC46F0 /* DownloadsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405F8F55C135814472D82CFF /* DownloadsScreen.swift */; };
 		27BFA437EDF29D0EE8533DFB /* HistoryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3709FAAB6EDF754CABCE31A /* HistoryScreen.swift */; };
 		E0EC24B89EE391C6A78544FC /* LocalMusicScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB9C44857510D2A7C0E39A7 /* LocalMusicScreen.swift */; };
+		7C4CEDCEB31C89B5669D52F1 /* LXSearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 528D558D0D1B3C329948463E /* LXSearchScreen.swift */; };
 		4CC91F0717C6ECC36E83CA4A /* MFAccountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ECA08731D82A89B3B2DE513 /* MFAccountSheet.swift */; };
 		ADD2DC4DA86FC4E9B0C883AC /* MFPlaylistsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 441CD3F469C3640D9FE3F3ED /* MFPlaylistsSheet.swift */; };
 		04FC4FBF896396C1AF0226F2 /* MusicFreeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A76D31035D28230F98A0335 /* MusicFreeScreen.swift */; };
@@ -98,6 +100,7 @@
 		0735C6B136BD0B540D80C2DD /* NowPlayingCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingCenter.swift"; sourceTree = "<group>"; };
 		0EDB6FC538B4474F9D3E8571 /* PlaybackSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackSettings.swift"; sourceTree = "<group>"; };
 		2B7967BF3316416CA1DD2535 /* LinkProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LinkProbe.swift"; sourceTree = "<group>"; };
+		2A54F95C9D82F0FFE3B1CD46 /* LXAutoMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LXAutoMatcher.swift"; sourceTree = "<group>"; };
 		C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackSourceResolver.swift"; sourceTree = "<group>"; };
 		C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SourceLatencyStore.swift"; sourceTree = "<group>"; };
 		B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserPlaylistStore.swift"; sourceTree = "<group>"; };
@@ -139,6 +142,7 @@
 		405F8F55C135814472D82CFF /* DownloadsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadsScreen.swift"; sourceTree = "<group>"; };
 		E3709FAAB6EDF754CABCE31A /* HistoryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HistoryScreen.swift"; sourceTree = "<group>"; };
 		7AB9C44857510D2A7C0E39A7 /* LocalMusicScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalMusicScreen.swift"; sourceTree = "<group>"; };
+		528D558D0D1B3C329948463E /* LXSearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LXSearchScreen.swift"; sourceTree = "<group>"; };
 		6ECA08731D82A89B3B2DE513 /* MFAccountSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MFAccountSheet.swift"; sourceTree = "<group>"; };
 		441CD3F469C3640D9FE3F3ED /* MFPlaylistsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MFPlaylistsSheet.swift"; sourceTree = "<group>"; };
 		7A76D31035D28230F98A0335 /* MusicFreeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MusicFreeScreen.swift"; sourceTree = "<group>"; };
@@ -244,6 +248,7 @@
 			isa = PBXGroup;
 			children = (
 				2B7967BF3316416CA1DD2535 /* LinkProbe.swift */,
+				2A54F95C9D82F0FFE3B1CD46 /* LXAutoMatcher.swift */,
 				C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */,
 				C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */,
 			);
@@ -373,6 +378,7 @@
 				405F8F55C135814472D82CFF /* DownloadsScreen.swift */,
 				E3709FAAB6EDF754CABCE31A /* HistoryScreen.swift */,
 				7AB9C44857510D2A7C0E39A7 /* LocalMusicScreen.swift */,
+				528D558D0D1B3C329948463E /* LXSearchScreen.swift */,
 				6ECA08731D82A89B3B2DE513 /* MFAccountSheet.swift */,
 				441CD3F469C3640D9FE3F3ED /* MFPlaylistsSheet.swift */,
 				7A76D31035D28230F98A0335 /* MusicFreeScreen.swift */,
@@ -502,6 +508,7 @@
 				B7AE4721E4C3D67188D00ACC /* NowPlayingCenter.swift in Sources */,
 				C49D82B8217D310E19EE630F /* PlaybackSettings.swift in Sources */,
 				0632E66B0A48681974AAC752 /* LinkProbe.swift in Sources */,
+				A882D5D4744320DE53B1F53A /* LXAutoMatcher.swift in Sources */,
 				FED7FB3479E605DDF3FD7FB8 /* PlaybackSourceResolver.swift in Sources */,
 				AA9544F6A2B5DB4B8461EEE3 /* SourceLatencyStore.swift in Sources */,
 				6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */,
@@ -541,6 +548,7 @@
 				DE3A7921D4AFD7792BDC46F0 /* DownloadsScreen.swift in Sources */,
 				27BFA437EDF29D0EE8533DFB /* HistoryScreen.swift in Sources */,
 				E0EC24B89EE391C6A78544FC /* LocalMusicScreen.swift in Sources */,
+				7C4CEDCEB31C89B5669D52F1 /* LXSearchScreen.swift in Sources */,
 				4CC91F0717C6ECC36E83CA4A /* MFAccountSheet.swift in Sources */,
 				ADD2DC4DA86FC4E9B0C883AC /* MFPlaylistsSheet.swift in Sources */,
 				04FC4FBF896396C1AF0226F2 /* MusicFreeScreen.swift in Sources */,

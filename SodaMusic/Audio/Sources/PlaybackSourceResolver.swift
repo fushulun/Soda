@@ -102,7 +102,7 @@ enum PlaybackSourceResolver {
         var result: [String: Int?] = [:]
         for source in JSSourceEngine.shared.sources where source.enabled {
             let id = "lx:\(source.id)"
-            guard let plan = lxPlan(song: song, sourceID: id, quality: quality) else {
+            guard let plan = await lxPlan(song: song, sourceID: id, quality: quality) else {
                 result[id] = nil
                 continue
             }
@@ -169,7 +169,7 @@ enum PlaybackSourceResolver {
 
             switch candidate.kind {
             case .lx:
-                guard let plan = lxPlan(song: song, sourceID: candidate.id, quality: quality) else { return nil }
+                guard let plan = await lxPlan(song: song, sourceID: candidate.id, quality: quality) else { return nil }
                 let address = try await withTimeout(perSourceTimeout) {
                     try await JSSourceEngine.shared.callMusicURL(sourceID: plan.sourceID,
                                                                 sourceKey: plan.sourceKey,
@@ -252,7 +252,7 @@ enum PlaybackSourceResolver {
         let musicInfo: [String: Any]
     }
 
-    private static func lxPlan(song: Song, sourceID: String, quality: AudioQuality) -> LXPlan? {
+    private static func lxPlan(song: Song, sourceID: String, quality: AudioQuality) async -> LXPlan? {
         let raw = String(sourceID.dropFirst(3))
         guard let source = JSSourceEngine.shared.source(id: raw),
               let caps = source.capabilities else { return nil }
@@ -260,13 +260,26 @@ enum PlaybackSourceResolver {
         let usable = caps.filter { $0.actions.contains("musicUrl") }
         guard !usable.isEmpty else { return nil }
 
-        let key = usable.first { $0.id == song.jsSourceKey }?.id ?? usable[0].id
+        var key = usable.first { $0.id == song.jsSourceKey }?.id ?? usable[0].id
+        var info = musicInfo(of: song)
+
+        // 没有 musicInfo（普通曲库歌 / 演示歌）→ 用这个源自己的 search 自动补 ID
+        if song.jsMusicInfo == nil {
+            if let match = await LXAutoMatcher.shared.match(song: song, quality: quality) {
+                key = match.sourceKey
+                if let data = match.musicInfoJSON.data(using: .utf8),
+                   let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    info = dict
+                }
+            }
+        }
+
         let declared = usable.first { $0.id == key }?.qualities ?? []
 
         return LXPlan(sourceID: raw,
                       sourceKey: key,
                       token: token(for: quality, declared: declared),
-                      musicInfo: musicInfo(of: song))
+                      musicInfo: info)
     }
 
     /// 在脚本声明过的 token 里挑不超过期望的最高档；一个都没声明就用期望值

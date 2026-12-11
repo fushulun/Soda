@@ -22,6 +22,7 @@ struct SourcesScreen: View {
     @State private var testingID: String?
     @State private var showDebug = false
     @State private var isMeasuring = false
+    @State private var searchSource: JSSource?
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -67,6 +68,14 @@ struct SourcesScreen: View {
         .onChange(of: player.isPlayerPresented) { _, presented in
             // 调试台试听会打开全屏播放器，这里顺手把音源页收掉，别挡住播放页
             if presented { dismiss() }
+        }
+        .sheet(item: $searchSource) { source in
+            LXSearchScreen(sourceID: source.id)
+                .environmentObject(player)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+                .presentationCornerRadius(Soda.Radius.sheet)
+                .presentationBackground(Soda.bgElevated)
         }
         .sheet(isPresented: $showDebug) {
             SourceDebugView()
@@ -316,6 +325,12 @@ struct SourcesScreen: View {
             }
 
             HStack(spacing: 8) {
+                if source.capabilities?.contains(where: { $0.actions.contains("search") }) == true {
+                    smallButton(icon: "magnifyingglass", title: "搜歌") {
+                        searchSource = source
+                    }
+                }
+
                 smallButton(icon: "waveform", title: testingID == source.id ? "测试中…" : "测试") {
                     runTest(source)
                 }

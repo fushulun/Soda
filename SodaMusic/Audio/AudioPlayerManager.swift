@@ -853,7 +853,7 @@ final class AudioPlayerManager: ObservableObject {
             resolveWithMusicFree(song, pluginID: pluginID, rawJSON: raw)
             return
         }
-        if song.jsSourceID != nil || (song.jsMusicInfo != nil && JSSourceEngine.shared.activeSource != nil) {
+        if song.jsSourceID != nil || song.jsMusicInfo != nil || JSSourceEngine.shared.activeSource != nil {
             resolveWithJSSource(song)
             return
         }
