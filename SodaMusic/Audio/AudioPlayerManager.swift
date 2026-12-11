@@ -37,6 +37,11 @@ enum RepeatMode: String, CaseIterable {
     }
 }
 
+extension Notification.Name {
+    /// 播放页里的「去导入音源」按钮用它切到「我的」tab
+    static let sodaOpenProfile = Notification.Name("soda.openProfile")
+}
+
 @MainActor
 final class AudioPlayerManager: ObservableObject {
 
@@ -64,6 +69,9 @@ final class AudioPlayerManager: ObservableObject {
 
     /// 外部设备接入时用来踢一下歌词模式（UUID 每次不同，onChange 才认得出）
     @Published private(set) var lyricFocusToken = UUID()
+
+    /// 正在走演示时钟：界面照常动，但没有真实音频
+    @Published private(set) var isDemoMode = false
 
     /// 倍速
     @Published private(set) var playbackRate: Double = 1.0
@@ -400,6 +408,12 @@ final class AudioPlayerManager: ObservableObject {
         incomingItem = nil
         incomingSong = nil
         isCrossfading = false
+    }
+
+    /// 演示模式下点提示条：收起播放页并切到「我的」
+    func goImportAudio() {
+        isPlayerPresented = false
+        NotificationCenter.default.post(name: .sodaOpenProfile, object: nil)
     }
 
     /// 外部设备接上了：亮歌词（是否真做由设置决定）
@@ -846,10 +860,12 @@ final class AudioPlayerManager: ObservableObject {
 
         // 没有音源：走演示时钟，UI 照常跑
         avPlayer = nil
+        isDemoMode = true
     }
 
     private func startPlayer(url: URL, isFallback: Bool = false, headers: [String: String] = [:]) {
         teardownAudio()
+        isDemoMode = false
 
         // 有些音源要求 Referer/UA，AVURLAsset 支持透传
         let asset = headers.isEmpty
@@ -1172,6 +1188,7 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     private func teardownAudio() {
+        if avPlayer == nil { isDemoMode = false }
         cancelCrossfade()
         statusObservation?.invalidate()
         statusObservation = nil

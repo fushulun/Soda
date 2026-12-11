@@ -54,6 +54,10 @@ struct PlayerScreen: View {
                 VStack(spacing: 0) {
                     topBar
 
+                    if player.isDemoMode {
+                        demoBanner
+                    }
+
                     ZStack {
                         if let song {
                             switch mode {
@@ -179,6 +183,34 @@ struct PlayerScreen: View {
     }
 
     // MARK: 顶栏
+
+    /// 演示模式下的一条提示：内置 6 首没有音频文件，别让人以为是坏了
+    private var demoBanner: some View {
+        Button {
+            player.goImportAudio()
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "speaker.slash.fill")
+                    .font(.system(size: 10, weight: .bold))
+                Text("演示模式 · 当前歌曲没有音频文件")
+                    .font(.soda(10.5, .semibold))
+                Text("去导入")
+                    .font(.soda(10.5, .bold))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
+                    .background(Capsule().fill(.white.opacity(0.22)))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .bold))
+            }
+            .foregroundStyle(.white.opacity(0.92))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(.black.opacity(0.28)))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.6))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 8)
+    }
 
     private var topBar: some View {
         VStack(spacing: 6) {

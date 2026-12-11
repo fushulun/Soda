@@ -56,6 +56,9 @@ struct RootView: View {
                     .transition(.move(edge: .bottom))
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sodaOpenProfile)) { _ in
+            tab = .profile
+        }
         .animation(.spring(response: 0.45, dampingFraction: 0.87), value: player.isPlayerPresented)
         .preferredColorScheme(player.appearance.colorScheme)
     }
