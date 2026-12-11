@@ -198,11 +198,11 @@ enum PlaybackSourceResolver {
                                                                 music: music,
                                                                 quality: quality.musicFreeCode)
                 }
-                guard let media, let url = URL(string: media.url) else {
+                guard let media else {
                     await SourceFailureMemory.shared.remember(candidate.id, song.id, quality)
                     return .failure(PlaybackResolveError.allFailed("插件没返回地址"))
                 }
-                raw = (url, media.headers, quality)
+                raw = (media.url, media.headers, quality)
             }
 
             // 直链探测：挡试听片段
