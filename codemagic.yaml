@@ -1,0 +1,102 @@
+# Codemagic 构建配置
+#
+# 两个工作流：
+#   ios-unsigned  立刻能用，不签名，产出可以给 Sideloadly / AltStore 重签的 ipa
+#   ios-signed    需要 App Store Connect API Key 集成 + TEAM_ID
+#
+# 注意：仓库里没有 Scheme 的 Xcode 默认缓存，所以每个工作流都先跑一遍生成器。
+
+workflows:
+  # ---------------------------------------------------------------- 未签名
+  ios-unsigned:
+    name: iOS 未签名 ipa
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      node: 20.11.1
+      xcode: latest
+      vars:
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+
+    scripts:
+      - name: 生成工程并自检
+        script: |
+          set -e
+          node --version
+          node tools/gen-xcodeproj.mjs
+          node tools/check-pbxproj.mjs
+          node tools/check-project.mjs
+
+      - name: 构建并打包（无签名）
+        script: |
+          set -e
+          chmod +x tools/build-ipa.sh
+          ./tools/build-ipa.sh --unsigned
+          ls -lh build/*.ipa
+
+    artifacts:
+      - build/*.ipa
+      - build/**/Build/Products/**/*.app
+      - build/**/*.xcarchive
+
+  # ---------------------------------------------------------------- 签名
+  ios-signed:
+    name: iOS 签名 ipa（App Store 导出）
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+
+    # 名称要和 Codemagic 控制台里建的集成名一致
+    integrations:
+      app_store_connect: SodaAppStoreKey
+
+    environment:
+      node: 20.11.1
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.soda.music
+      vars:
+        TEAM_ID: $TEAM_ID          # 在 Codemagic 环境变量里填你的 10 位 Team ID
+        LANG: en_US.UTF-8
+        LC_ALL: en_US.UTF-8
+
+    scripts:
+      - name: 生成工程并自检
+        script: |
+          set -e
+          node tools/gen-xcodeproj.mjs
+          node tools/check-pbxproj.mjs
+          node tools/check-project.mjs
+
+      - name: 准备签名文件
+        script: |
+          set -e
+          xcode-project use-profiles
+
+      - name: 归档并导出 ipa
+        script: |
+          set -e
+          chmod +x tools/build-ipa.sh
+          ./tools/build-ipa.sh --method app-store
+          ls -lh build/*.ipa
+
+    artifacts:
+      - build/*.ipa
+      - build/SodaMusic.xcarchive
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      # 想自动进 TestFlight 就打开这段，App Store Connect 集成名同上
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

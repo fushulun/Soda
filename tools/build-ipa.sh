@@ -38,6 +38,17 @@ if ! command -v xcodebuild >/dev/null 2>&1; then
   exit 1
 fi
 
+# CI（Codemagic 等）会注入这三个变量，有就带上，让 Xcode 自己去建 App ID 和描述文件
+ASC_AUTH=()
+if [[ -n "${APP_STORE_CONNECT_KEY_PATH:-}" && -n "${APP_STORE_CONNECT_KEY_IDENTIFIER:-}" && -n "${APP_STORE_CONNECT_ISSUER_ID:-}" ]]; then
+  ASC_AUTH=(
+    -authenticationKeyPath "${APP_STORE_CONNECT_KEY_PATH}"
+    -authenticationKeyID "${APP_STORE_CONNECT_KEY_IDENTIFIER}"
+    -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+  )
+  echo "==> 检测到 App Store Connect API Key，启用自动签名"
+fi
+
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}"
 
@@ -89,6 +100,7 @@ xcodebuild \
   -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="${TEAM_ID}" \
   CODE_SIGN_STYLE=Automatic \
+  ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   archive
 
 echo "==> 生成 ExportOptions（${METHOD}）"
@@ -119,7 +131,8 @@ xcodebuild -exportArchive \
   -archivePath "${ARCHIVE}" \
   -exportPath "${EXPORT_DIR}" \
   -exportOptionsPlist "${EXPORT_PLIST}" \
-  -allowProvisioningUpdates
+  -allowProvisioningUpdates \
+  ${ASC_AUTH[@]+"${ASC_AUTH[@]}"}
 
 FOUND="$(find "${EXPORT_DIR}" -maxdepth 1 -name '*.ipa' | head -1)"
 if [[ -z "${FOUND}" ]]; then

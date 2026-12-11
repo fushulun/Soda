@@ -1773,7 +1773,59 @@ TEAM_ID=ABCDE12345 ./tools/build-ipa.sh --method app-store
 
 ---
 
-## 十三、还没做的（想做随时说）
+## 十三、接入 Codemagic 云端构建
+
+仓库根目录已经有 `codemagic.yaml`，两个工作流：
+
+| 工作流 | 需要什么 | 产出 |
+|---|---|---|
+| `ios-unsigned` | 什么都不用配 | 未签名 ipa（给 Sideloadly / AltStore 重签） |
+| `ios-signed` | App Store Connect API Key + Team ID | 签名 ipa，可选直推 TestFlight |
+
+### 接仓库（一次性，在网页上点）
+
+1. 打开 [codemagic.io](https://codemagic.io)，用 GitHub 账号登录
+2. **Add application** → 选 GitHub → 授权 → 选 `fushulun/Soda`
+3. 项目类型选 **Other**（因为仓库里已经有 `codemagic.yaml`，不用它猜）
+4. 进 **Settings → Build configuration**，确认 "Use codemagic.yaml" 是开的
+
+个人账号每月 500 分钟免费额度，`mac_mini_m2` 一次构建大约 5–8 分钟。
+
+### 先跑未签名
+
+选 `ios-unsigned` → **Start new build** → 分支 `main`。
+
+它干的事和本地一样：生成工程 → 两个自检 → `tools/build-ipa.sh --unsigned`。
+产物在构建页 **Artifacts** 里下载 `SodaMusic.ipa`。
+
+### 再配签名（要装到真机才需要）
+
+**① 拿 API Key**：App Store Connect → Users and Access → Integrations → App Store Connect API →
+生成一个 **App Manager** 权限的 Key，记下 Issuer ID 和 Key ID，下载 `.p8`（只能下一次）。
+
+**② 在 Codemagic 里建集成**：Team settings → **Integrations** → Developer Portal →
+App Store Connect 选 **API key** 方式填入 → 集成名写 **`SodaAppStoreKey`**（要和 yaml 里一致）。
+
+**③ 加环境变量**：应用 Settings → Environment variables → `TEAM_ID` = 你的 10 位团队 ID，
+勾上 secure。
+
+**④ 跑 `ios-signed`**。
+
+签名是自动的：`build-ipa.sh` 检测到 Codemagic 注入的
+`APP_STORE_CONNECT_KEY_PATH / _KEY_IDENTIFIER / _ISSUER_ID` 三个变量后，
+会给 `xcodebuild` 带上 `-authenticationKeyPath` 等参数，
+连 Widget 扩展的 App ID 和描述文件都由 Xcode 自己创建，不用手动去开发者后台点。
+
+### 常见坑
+
+- **yaml 位置**：必须在仓库根目录（和 `README.md` 同级），放进子目录 Codemagic 找不到
+- **集成名打错**：`integrations.app_store_connect` 的值是**你自己起的名字**，不是 Apple 的
+- **TEAM_ID 没填**：`build-ipa.sh` 第一行 `: "${TEAM_ID:?...}"` 会直接报错退出，这是故意的
+- **免费额度**：未签名构建不消耗 Apple 账号额度，但会消耗 Codemagic 分钟数
+
+---
+
+## 十四、还没做的（想做随时说）
 
 **音源协议侧**
 
