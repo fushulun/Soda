@@ -1,0 +1,23 @@
+# 统一用 LF：这个仓库在 Windows 上被编辑过，混进 CRLF 会让 diff 和工具链打架
+* text=auto eol=lf
+
+# Xcode 工程文件是文本，但 Xcode 自己会重排，减少无意义的 diff 噪音
+*.pbxproj text eol=lf
+
+# 脚本必须 LF，否则 macOS 上 bash 会报 "bad interpreter"
+*.sh text eol=lf
+
+# Swift / JS / Markdown 都是文本
+*.swift text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.plist text eol=lf
+*.xcscheme text eol=lf
+
+# 二进制，别做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary
+*.ipa binary

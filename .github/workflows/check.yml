@@ -1,0 +1,33 @@
+name: project-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 重新生成工程（验证生成器可用）
+        run: node tools/gen-xcodeproj.mjs
+
+      - name: 生成结果必须和提交的一致
+        run: |
+          if ! git diff --quiet -- SodaMusic.xcodeproj; then
+            echo "::error::pbxproj 和生成器不一致，请本地跑 node tools/gen-xcodeproj.mjs 后重新提交"
+            git diff --stat -- SodaMusic.xcodeproj
+            exit 1
+          fi
+
+      - name: 工程结构检查
+        run: node tools/check-pbxproj.mjs
+
+      - name: 源码静态体检
+        run: node tools/check-project.mjs

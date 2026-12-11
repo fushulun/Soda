@@ -63,3 +63,17 @@ Carthage/Checkouts/
 # ---------- 安装包 ----------
 *.xcarchive
 *.dmg
+
+# ---------- 本仓库补充 ----------
+.AppleDouble
+.LSOverride
+._*
+*.ipa.zip
+*.xcworkspace/xcuserdata/
+project.xcworkspace/xcuserdata/
+*.xccheckout
+Packages/
+SodaMusic-src.zip
+*.zip
+tools/_*.js
+tools/_*.json
