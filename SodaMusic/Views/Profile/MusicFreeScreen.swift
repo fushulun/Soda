@@ -14,7 +14,9 @@ struct MusicFreeScreen: View {
 
     @State private var selectedPluginID: String?
     @State private var keyword = ""
-    @State private var results: [MFMusic] = []
+    @State private var results: [MusicFreeEngine.MFSearchHit] = []
+    /// 空 = 全部启用插件；非空 = 只在选中的插件里搜
+    @State private var filterPlugins: Set<String> = []
     @State private var isSearching = false
     @State private var playingID: String?
     @State private var showImporter = false
@@ -244,29 +246,46 @@ struct MusicFreeScreen: View {
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
+                    Button {
+                        filterPlugins = []
+                        results = []
+                    } label: {
+                        Text("全部")
+                            .font(.soda(12.5, .bold))
+                            .foregroundStyle(filterPlugins.isEmpty ? .black : Soda.textSecond)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(filterPlugins.isEmpty ? Soda.accent : Soda.ink(0.06)))
+                    }
+                    .buttonStyle(.plain)
+
                     ForEach(engine.plugins) { plugin in
                         Button {
-                            selectedPluginID = plugin.id
+                            if filterPlugins.contains(plugin.id) {
+                                filterPlugins.remove(plugin.id)
+                            } else {
+                                filterPlugins.insert(plugin.id)
+                            }
                             results = []
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 3) {
                                     Text(plugin.name)
                                         .font(.soda(12.5, .bold))
-                                        .foregroundStyle(currentPlugin?.id == plugin.id ? .black : Soda.textSecond)
+                                        .foregroundStyle(isPicked(plugin) ? .black : Soda.textSecond)
                                     if accounts.isLoggedIn(plugin.id) {
                                         Image(systemName: "person.fill")
                                             .font(.system(size: 7, weight: .bold))
-                                            .foregroundStyle(currentPlugin?.id == plugin.id ? .black.opacity(0.6) : Soda.accent)
+                                            .foregroundStyle(isPicked(plugin) ? .black.opacity(0.6) : Soda.accent)
                                     }
                                 }
                                 Text(plugin.platform)
                                     .font(.soda(9.5))
-                                    .foregroundStyle(currentPlugin?.id == plugin.id ? .black.opacity(0.55) : Soda.textTertiary)
+                                    .foregroundStyle(isPicked(plugin) ? .black.opacity(0.55) : Soda.textTertiary)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(Capsule().fill(currentPlugin?.id == plugin.id ? Soda.accent : Soda.ink(0.06)))
+                            .background(Capsule().fill(isPicked(plugin) ? Soda.accent : Soda.ink(0.06)))
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -335,8 +354,8 @@ struct MusicFreeScreen: View {
             hintState
         } else {
             LazyVStack(spacing: 0) {
-                ForEach(results) { music in
-                    row(music)
+                ForEach(results) { hit in
+                    row(hit)
                     Divider().overlay(Soda.divider).padding(.leading, 74)
                 }
             }
@@ -385,9 +404,15 @@ struct MusicFreeScreen: View {
         .padding(.vertical, 60)
     }
 
-    private func row(_ music: MFMusic) -> some View {
-        Button {
-            play(music)
+    /// 这个插件当前是否在筛选范围里（没选任何插件时视为全选）
+    private func isPicked(_ plugin: MFPlugin) -> Bool {
+        filterPlugins.isEmpty || filterPlugins.contains(plugin.id)
+    }
+
+    private func row(_ hit: MusicFreeEngine.MFSearchHit) -> some View {
+        let music = hit.music
+        return Button {
+            play(hit)
         } label: {
             HStack(spacing: 12) {
                 cover(music)
@@ -409,6 +434,12 @@ struct MusicFreeScreen: View {
                                 .foregroundStyle(Soda.textTertiary.opacity(0.7))
                                 .lineLimit(1)
                         }
+                        Text(hit.pluginName)
+                            .font(.soda(9, .bold))
+                            .foregroundStyle(Soda.accent)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(Capsule().fill(Soda.accent.opacity(0.12)))
                     }
                 }
 
@@ -480,7 +511,6 @@ struct MusicFreeScreen: View {
     // MARK: 动作
 
     private func search() {
-        guard let plugin = currentPlugin else { return }
         let query = keyword.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }
 
@@ -489,37 +519,36 @@ struct MusicFreeScreen: View {
         results = []
 
         Task {
-            do {
-                let list = try await MusicFreeEngine.shared.search(
-                    pluginID: plugin.id,
-                    keyword: query,
-                    page: 1,
-                    type: "music"
-                )
-                results = list
-            } catch {
-                errorText = error.localizedDescription
+            let outcome = await MusicFreeEngine.shared.searchAll(keyword: query)
+            var hits = outcome.hits
+            if !filterPlugins.isEmpty {
+                hits = hits.filter { filterPlugins.contains($0.pluginID) }
+            }
+            results = hits
+            if hits.isEmpty, let first = outcome.failures.first {
+                errorText = "\(first.name)：\(first.message)"
             }
             isSearching = false
         }
     }
 
-    private func play(_ music: MFMusic) {
-        guard let plugin = currentPlugin else { return }
+    private func play(_ hit: MusicFreeEngine.MFSearchHit) {
+        let music = hit.music
         playingID = music.id
+        let pluginName = hit.pluginName
 
         Task {
             do {
                 let source = try await MusicFreeEngine.shared.mediaSource(
-                    pluginID: plugin.id,
+                    pluginID: hit.pluginID,
                     music: music
                 )
-                let song = register(music)
+                let song = register(music, pluginID: hit.pluginID)
                 player.playExternal(song, url: source.url, headers: source.headers)
             } catch {
                 if MFAccountStore.looksLikeExpired(error.localizedDescription) {
-                    MFAccountStore.shared.markExpired(plugin.id)
-                    errorText = "\(plugin.name) 登录已过期，请重新登录"
+                    MFAccountStore.shared.markExpired(hit.pluginID)
+                    errorText = "\(pluginName) 登录已过期，请重新登录"
                 } else {
                     errorText = error.localizedDescription
                 }
@@ -532,8 +561,8 @@ struct MusicFreeScreen: View {
 
     /// 注册进外部库：这样喜欢 / 历史 / 队列都能反查到它，重播还能重新解析
     @discardableResult
-    private func register(_ music: MFMusic) -> Song {
-        MFBridge.register(music, pluginID: currentPlugin?.id)
+    private func register(_ music: MFMusic, pluginID: String? = nil) -> Song {
+        MFBridge.register(music, pluginID: pluginID ?? currentPlugin?.id)
     }
 
     /// 进页面时顺手验一下已存账号，失效的打个标记（列表里显红色）

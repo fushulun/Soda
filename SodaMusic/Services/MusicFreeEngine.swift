@@ -265,6 +265,53 @@ final class MusicFreeEngine: ObservableObject {
 
     // MARK: 调用
 
+    /// 一条搜索结果带上它是哪个插件给的，播放时才知道该问谁
+    struct MFSearchHit: Identifiable {
+        let pluginID: String
+        let pluginName: String
+        let music: MFMusic
+        var id: String { "\(pluginID)#\(music.id)" }
+    }
+
+    /// 所有启用的插件一起搜，按「歌名 + 歌手」去重
+    func searchAll(keyword: String,
+                   page: Int = 1) async -> (hits: [MFSearchHit], failures: [(name: String, message: String)]) {
+        let enabled = plugins.filter { $0.enabled }
+        guard !enabled.isEmpty else { return ([], []) }
+
+        return await withTaskGroup(of: (MFPlugin, Result<[MFMusic], Error>).self) { group in
+            for plugin in enabled {
+                group.addTask { [self] in
+                    do {
+                        let list = try await search(pluginID: plugin.id, keyword: keyword, page: page, type: "music")
+                        return (plugin, .success(list))
+                    } catch {
+                        return (plugin, .failure(error))
+                    }
+                }
+            }
+
+            var hits: [MFSearchHit] = []
+            var failures: [(name: String, message: String)] = []
+            var seen = Set<String>()
+
+            for await (plugin, result) in group {
+                switch result {
+                case .success(let list):
+                    for music in list {
+                        let key = "\(music.title.lowercased())|\(music.artist.lowercased())"
+                        guard !seen.contains(key) else { continue }
+                        seen.insert(key)
+                        hits.append(MFSearchHit(pluginID: plugin.id, pluginName: plugin.name, music: music))
+                    }
+                case .failure(let error):
+                    failures.append((plugin.name, error.localizedDescription))
+                }
+            }
+            return (hits, failures)
+        }
+    }
+
     func search(pluginID: String,
                 keyword: String,
                 page: Int = 1,

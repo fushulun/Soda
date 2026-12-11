@@ -18,12 +18,13 @@ struct SearchScreen: View {
 
     // MARK: 在线搜索（MusicFree 插件）
     @ObservedObject private var mfEngine = MusicFreeEngine.shared
-    @State private var onlineResults: [MFMusic] = []
+    @State private var onlineResults: [MusicFreeEngine.MFSearchHit] = []
     @State private var onlinePlugin: MFPlugin?
     @State private var onlineState: OnlineState = .idle
     @State private var onlineError: String?
     @State private var playingID: String?
     @State private var addToPlaylistMusic: MFMusic?
+    @State private var addToPlaylistPluginID: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var showPlatformSearch = false
 
@@ -125,7 +126,7 @@ struct SearchScreen: View {
                 .presentationDragIndicator(.hidden)
                 .presentationCornerRadius(Soda.Radius.sheet)
                 .presentationBackground(Soda.bgElevated)
-                .onAppear { _ = MFBridge.register(music, pluginID: onlinePlugin?.id) }
+                .onAppear { _ = MFBridge.register(music, pluginID: addToPlaylistPluginID ?? onlinePlugin?.id) }
         }
         .onDisappear { searchTask?.cancel() }
         .fullScreenCover(item: $selectedPlaylist) { pl in
@@ -325,7 +326,7 @@ struct SearchScreen: View {
         } else {
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    Text("在线 · \(onlinePlugin?.name ?? "MusicFree")")
+                    Text("在线 · \(onlinePluginNames)")
                         .font(.soda(12, .semibold))
                         .foregroundStyle(Soda.textTertiary)
                     if onlineState == .searching {
@@ -350,16 +351,17 @@ struct SearchScreen: View {
                         .padding(.bottom, 8)
                 }
 
-                ForEach(onlineResults) { music in
-                    onlineRow(music)
+                ForEach(onlineResults) { hit in
+                    onlineRow(hit)
                 }
             }
         }
     }
 
-    private func onlineRow(_ music: MFMusic) -> some View {
-        Button {
-            playOnline(music)
+    private func onlineRow(_ hit: MusicFreeEngine.MFSearchHit) -> some View {
+        let music = hit.music
+        return Button {
+            playOnline(hit)
         } label: {
             HStack(spacing: 12) {
                 ZStack {
@@ -384,10 +386,18 @@ struct SearchScreen: View {
                         .font(.soda(15, .semibold))
                         .foregroundStyle(Soda.textPrimary)
                         .lineLimit(1)
-                    Text(music.artist.isEmpty ? "未知歌手" : music.artist)
-                        .font(.soda(12))
-                        .foregroundStyle(Soda.textTertiary)
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text(music.artist.isEmpty ? "未知歌手" : music.artist)
+                            .font(.soda(12))
+                            .foregroundStyle(Soda.textTertiary)
+                            .lineLimit(1)
+                        Text(hit.pluginName)
+                            .font(.soda(9, .bold))
+                            .foregroundStyle(Soda.accent)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(Capsule().fill(Soda.accent.opacity(0.12)))
+                    }
                 }
 
                 Spacer()
@@ -412,16 +422,17 @@ struct SearchScreen: View {
         .contextMenu {
             Button {
                 addToPlaylistMusic = music
+                addToPlaylistPluginID = hit.pluginID
             } label: {
                 Label("加入歌单", systemImage: "text.badge.plus")
             }
             Button {
-                player.enqueue(MFBridge.register(music, pluginID: onlinePlugin?.id))
+                player.enqueue(MFBridge.register(music, pluginID: hit.pluginID))
             } label: {
                 Label("加入播放队列", systemImage: "square.and.arrow.down")
             }
             Button {
-                player.toggleLike(MFBridge.register(music, pluginID: onlinePlugin?.id))
+                player.toggleLike(MFBridge.register(music, pluginID: hit.pluginID))
             } label: {
                 Label(player.likedIDs.contains(MFBridge.songID(for: music)) ? "取消喜欢" : "喜欢",
                       systemImage: "heart")
@@ -441,12 +452,11 @@ struct SearchScreen: View {
             onlineError = nil
             return
         }
-        guard let plugin = onlinePluginCandidate() else {
+        guard mfEngine.plugins.contains(where: { $0.enabled }) else {
             onlineResults = []
             onlineState = .idle
             return
         }
-        onlinePlugin = plugin
         onlineState = .searching
 
         searchTask = Task {
@@ -454,22 +464,21 @@ struct SearchScreen: View {
             try? await Task.sleep(nanoseconds: 450_000_000)
             guard !Task.isCancelled else { return }
 
-            do {
-                let list = try await MusicFreeEngine.shared.search(pluginID: plugin.id,
-                                                                   keyword: keyword,
-                                                                   page: 1,
-                                                                   type: "music")
-                guard !Task.isCancelled else { return }
-                onlineResults = list
-                onlineState = .done
-                onlineError = nil
-            } catch {
-                guard !Task.isCancelled else { return }
-                onlineResults = []
-                onlineState = .failed
-                onlineError = error.localizedDescription
-            }
+            let outcome = await MusicFreeEngine.shared.searchAll(keyword: keyword)
+            guard !Task.isCancelled else { return }
+            onlineResults = outcome.hits
+            onlineState = outcome.hits.isEmpty ? .failed : .done
+            onlineError = outcome.hits.isEmpty
+                ? (outcome.failures.first.map { "\($0.name)：\($0.message)" } ?? "没搜到")
+                : nil
         }
+    }
+
+    /// 标题用：当前参与搜索的插件名（全部启用的一起搜）
+    private var onlinePluginNames: String {
+        let names = mfEngine.plugins.filter { $0.enabled }.map(\.name)
+        if names.isEmpty { return "MusicFree" }
+        return names.count <= 2 ? names.joined(separator: " / ") : "\(names.count) 个插件"
     }
 
     private func onlinePluginCandidate() -> MFPlugin? {
@@ -479,15 +488,15 @@ struct SearchScreen: View {
         return mfEngine.plugins.first(where: { $0.enabled })
     }
 
-    private func playOnline(_ music: MFMusic) {
-        guard let plugin = onlinePlugin else { return }
+    private func playOnline(_ hit: MusicFreeEngine.MFSearchHit) {
+        let music = hit.music
         playingID = music.id
         focused = false
 
         Task {
             do {
-                let source = try await MusicFreeEngine.shared.mediaSource(pluginID: plugin.id, music: music)
-                let song = MFBridge.register(music, pluginID: plugin.id)
+                let source = try await MusicFreeEngine.shared.mediaSource(pluginID: hit.pluginID, music: music)
+                let song = MFBridge.register(music, pluginID: hit.pluginID)
                 player.playExternal(song, url: source.url, headers: source.headers)
             } catch {
                 if MFAccountStore.looksLikeExpired(error.localizedDescription) {
