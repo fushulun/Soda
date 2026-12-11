@@ -25,6 +25,7 @@
 		6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */; };
 		916EDA6B3E07344A7B1CFC40 /* SodaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E9122EA35A85A6334F926C /* SodaModels.swift */; };
 		DF037E7DF952A73E78CC41EA /* CryptoBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F8D9983C1D6706BD196201 /* CryptoBridge.swift */; };
+		91EF9B5A2A5982F76E605AD3 /* JSCTimers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01DD6DCA1D2240BCB6F7BAFB /* JSCTimers.swift */; };
 		E0A5700BA669C286BB2AF8ED /* JSSourceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C788CC3D9C05F17DFCE0E61 /* JSSourceEngine.swift */; };
 		BED765B2582F7793ACE782A8 /* LXAssetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06801FB8444025E657E3A1A /* LXAssetStore.swift */; };
 		4EE7D07A234E78FADA0E28EB /* LyricAligner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A5BC21B06B38B20C23A55E5 /* LyricAligner.swift */; };
@@ -98,6 +99,7 @@
 		08ED4C9AEB3C890AC4257914 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		BACA53621D9F8D9A04C94155 /* demo-source.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "demo-source.js"; sourceTree = "<group>"; };
 		B8F8D9983C1D6706BD196201 /* CryptoBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CryptoBridge.swift"; sourceTree = "<group>"; };
+		01DD6DCA1D2240BCB6F7BAFB /* JSCTimers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JSCTimers.swift"; sourceTree = "<group>"; };
 		8C788CC3D9C05F17DFCE0E61 /* JSSourceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JSSourceEngine.swift"; sourceTree = "<group>"; };
 		C06801FB8444025E657E3A1A /* LXAssetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LXAssetStore.swift"; sourceTree = "<group>"; };
 		9A5BC21B06B38B20C23A55E5 /* LyricAligner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricAligner.swift"; sourceTree = "<group>"; };
@@ -259,6 +261,7 @@
 			isa = PBXGroup;
 			children = (
 				B8F8D9983C1D6706BD196201 /* CryptoBridge.swift */,
+				01DD6DCA1D2240BCB6F7BAFB /* JSCTimers.swift */,
 				8C788CC3D9C05F17DFCE0E61 /* JSSourceEngine.swift */,
 				C06801FB8444025E657E3A1A /* LXAssetStore.swift */,
 				9A5BC21B06B38B20C23A55E5 /* LyricAligner.swift */,
@@ -484,6 +487,7 @@
 				6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */,
 				916EDA6B3E07344A7B1CFC40 /* SodaModels.swift in Sources */,
 				DF037E7DF952A73E78CC41EA /* CryptoBridge.swift in Sources */,
+				91EF9B5A2A5982F76E605AD3 /* JSCTimers.swift in Sources */,
 				E0A5700BA669C286BB2AF8ED /* JSSourceEngine.swift in Sources */,
 				BED765B2582F7793ACE782A8 /* LXAssetStore.swift in Sources */,
 				4EE7D07A234E78FADA0E28EB /* LyricAligner.swift in Sources */,

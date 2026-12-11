@@ -93,8 +93,13 @@ final class MusicFreeEngine: ObservableObject {
 
     private final class Runtime {
         let context: JSContext
+        let timers: JSCTimerHub
         var methods: JSValue?
-        init(context: JSContext) { self.context = context }
+        init(context: JSContext) {
+            self.context = context
+            self.timers = JSCTimerHub(context: context)
+            self.timers.install()
+        }
     }
 
     private final class OnceFlag {
@@ -160,6 +165,10 @@ final class MusicFreeEngine: ObservableObject {
     nonisolated private static func probeSync(script: String, fallbackName: String) -> Meta {
         let fallback: Meta = (fallbackName, "unknown", "1.0.0", nil, nil, ["music"])
         guard let context = JSContext() else { return fallback }
+
+        let timers = JSCTimerHub(context: context)
+        timers.install()
+        _ = timers   // 活到函数结束就行
 
         let console = JSValue(newObjectIn: context)
         let noop: @convention(block) (JSValue) -> Void = { _ in }

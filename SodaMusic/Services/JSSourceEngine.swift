@@ -93,11 +93,17 @@ final class JSSourceEngine: ObservableObject {
 
     private final class Runtime {
         let context: JSContext
+        let timers: JSCTimerHub
         var handler: JSValue?
         var meta: JSSource?
         var capabilities: [SourceCapability] = []
 
-        init(context: JSContext) { self.context = context }
+        init(context: JSContext) {
+            self.context = context
+            // JSCore 没有 setTimeout，音源脚本的超时竞速全靠它
+            self.timers = JSCTimerHub(context: context)
+            self.timers.install()
+        }
     }
 
     /// 用来在 send 回调里同步收集能力清单
