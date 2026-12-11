@@ -1,0 +1,15 @@
+name: runner-probe
+on: workflow_dispatch
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a
+  mac13:
+    runs-on: macos-13
+    steps:
+      - run: uname -a
+  maclatest:
+    runs-on: macos-latest
+    steps:
+      - run: uname -a
