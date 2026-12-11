@@ -853,7 +853,7 @@ final class AudioPlayerManager: ObservableObject {
             resolveWithMusicFree(song, pluginID: pluginID, rawJSON: raw)
             return
         }
-        if song.jsSourceID != nil || JSSourceEngine.shared.activeSource != nil {
+        if song.jsSourceID != nil || (song.jsMusicInfo != nil && JSSourceEngine.shared.activeSource != nil) {
             resolveWithJSSource(song)
             return
         }
@@ -1108,26 +1108,16 @@ final class AudioPlayerManager: ObservableObject {
     /// 外部歌重播：拿存下来的 rawMusicItem 再问一次 MusicFree 插件
     private func resolveWithMusicFree(_ song: Song, pluginID: String, rawJSON: String) {
         Task { [weak self] in
-            do {
-                let music = MFMusic(id: song.id,
-                                    title: song.title,
-                                    artist: song.artist,
-                                    album: song.album,
-                                    artwork: song.coverURL?.absoluteString,
-                                    duration: song.duration,
-                                    platform: "",
-                                    rawJSON: rawJSON)
-                let source = try await MusicFreeEngine.shared.mediaSource(
-                    pluginID: pluginID,
-                    music: music,
-                    quality: PlaybackSettings.shared.quality.musicFreeCode)
-                guard let self, self.currentSong?.id == song.id else { return }
-                self.startPlayer(url: source.url, headers: source.headers)
+            let result = await PlaybackSourceResolver.resolve(song: song,
+                                                             quality: PlaybackSettings.shared.quality)
+            guard let self, self.currentSong?.id == song.id else { return }
+            switch result {
+            case .success(let playback):
+                self.startPlayer(url: playback.url, headers: playback.headers)
                 self.resume()
                 self.fetchLyricsIfNeeded(song)
                 self.show(toast: "已重新解析播放")
-            } catch {
-                guard let self, self.currentSong?.id == song.id else { return }
+            case .failure(let error):
                 self.avPlayer = nil
                 self.show(toast: "插件解析失败：\(error.localizedDescription)")
             }
@@ -1165,20 +1155,30 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     /// 没有直链的歌：交给第三方 JS 音源解析出可播放地址
+    /// 统一走 PlaybackSourceResolver：多源并行竞速 + 直链探测 + 失败记忆
     private func resolveWithJSSource(_ song: Song, isRetry: Bool = false) {
         Task { [weak self] in
-            do {
-                let resolved = try await JSSourceEngine.shared.resolveMusicURLWithFallback(
-                song: song, quality: PlaybackSettings.shared.quality.lxCode)
-                guard let self, self.currentSong?.id == song.id else { return }
+            let result = await PlaybackSourceResolver.resolve(song: song,
+                                                             quality: PlaybackSettings.shared.quality,
+                                                             force: isRetry)
+            guard let self, self.currentSong?.id == song.id else { return }
+            switch result {
+            case .success(let playback):
                 self.duration = max(1, song.duration)
-                if isRetry { LinkCache.shared.store(resolved.url, for: song.id) }
-                self.startPlayer(url: resolved.url, isFallback: isRetry)
+                if isRetry { LinkCache.shared.store(playback.url, for: song.id) }
+                self.startPlayer(url: playback.url, isFallback: isRetry, headers: playback.headers)
                 self.resume()   // startPlayer 只建播放器，按下 play 走这里
-                self.fetchLXAssets(song, sourceID: resolved.sourceID)
-                self.show(toast: isRetry ? "已重新解析并更新直链" : "音源已解析")
-            } catch {
-                guard let self, self.currentSong?.id == song.id else { return }
+                if let lxID = playback.sourceID.hasPrefix("lx:") ? String(playback.sourceID.dropFirst(3)) : nil {
+                    self.fetchLXAssets(song, sourceID: lxID)
+                }
+                if isRetry {
+                    self.show(toast: "已重新解析并更新直链")
+                } else if let quality = playback.quality, quality != PlaybackSettings.shared.quality {
+                    self.show(toast: "音源实际给的是 \(quality.shortName)")
+                } else {
+                    self.show(toast: "音源已解析")
+                }
+            case .failure(let error):
                 self.avPlayer = nil
                 self.show(toast: isRetry
                           ? "回退失败：\(error.localizedDescription)"

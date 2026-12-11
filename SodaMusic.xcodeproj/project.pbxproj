@@ -22,6 +22,9 @@
 		50E9222FABFFC509AA1ADEC8 /* LocalMusicLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12CBEDB5168226F389582FC /* LocalMusicLibrary.swift */; };
 		B7AE4721E4C3D67188D00ACC /* NowPlayingCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0735C6B136BD0B540D80C2DD /* NowPlayingCenter.swift */; };
 		C49D82B8217D310E19EE630F /* PlaybackSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EDB6FC538B4474F9D3E8571 /* PlaybackSettings.swift */; };
+		0632E66B0A48681974AAC752 /* LinkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7967BF3316416CA1DD2535 /* LinkProbe.swift */; };
+		FED7FB3479E605DDF3FD7FB8 /* PlaybackSourceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */; };
+		AA9544F6A2B5DB4B8461EEE3 /* SourceLatencyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */; };
 		6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */; };
 		916EDA6B3E07344A7B1CFC40 /* SodaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E9122EA35A85A6334F926C /* SodaModels.swift */; };
 		DF037E7DF952A73E78CC41EA /* CryptoBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F8D9983C1D6706BD196201 /* CryptoBridge.swift */; };
@@ -94,6 +97,9 @@
 		B12CBEDB5168226F389582FC /* LocalMusicLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalMusicLibrary.swift"; sourceTree = "<group>"; };
 		0735C6B136BD0B540D80C2DD /* NowPlayingCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingCenter.swift"; sourceTree = "<group>"; };
 		0EDB6FC538B4474F9D3E8571 /* PlaybackSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackSettings.swift"; sourceTree = "<group>"; };
+		2B7967BF3316416CA1DD2535 /* LinkProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LinkProbe.swift"; sourceTree = "<group>"; };
+		C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaybackSourceResolver.swift"; sourceTree = "<group>"; };
+		C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SourceLatencyStore.swift"; sourceTree = "<group>"; };
 		B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserPlaylistStore.swift"; sourceTree = "<group>"; };
 		97E9122EA35A85A6334F926C /* SodaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SodaModels.swift"; sourceTree = "<group>"; };
 		08ED4C9AEB3C890AC4257914 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -228,9 +234,20 @@
 				B12CBEDB5168226F389582FC /* LocalMusicLibrary.swift */,
 				0735C6B136BD0B540D80C2DD /* NowPlayingCenter.swift */,
 				0EDB6FC538B4474F9D3E8571 /* PlaybackSettings.swift */,
+				F0F766908E940E2350A74B7B /* Sources */,
 				B53876E47954C0E772F6D036 /* UserPlaylistStore.swift */,
 			);
 			path = "Audio";
+			sourceTree = "<group>";
+		};
+		F0F766908E940E2350A74B7B /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				2B7967BF3316416CA1DD2535 /* LinkProbe.swift */,
+				C51F9291299AEDFE947687B8 /* PlaybackSourceResolver.swift */,
+				C41BEA7F1993FBA31F7A6A05 /* SourceLatencyStore.swift */,
+			);
+			path = "Sources";
 			sourceTree = "<group>";
 		};
 		59C931660CDCD9B8160C14E2 /* Models */ = {
@@ -484,6 +501,9 @@
 				50E9222FABFFC509AA1ADEC8 /* LocalMusicLibrary.swift in Sources */,
 				B7AE4721E4C3D67188D00ACC /* NowPlayingCenter.swift in Sources */,
 				C49D82B8217D310E19EE630F /* PlaybackSettings.swift in Sources */,
+				0632E66B0A48681974AAC752 /* LinkProbe.swift in Sources */,
+				FED7FB3479E605DDF3FD7FB8 /* PlaybackSourceResolver.swift in Sources */,
+				AA9544F6A2B5DB4B8461EEE3 /* SourceLatencyStore.swift in Sources */,
 				6C6D0ED39552ADEDAB66C394 /* UserPlaylistStore.swift in Sources */,
 				916EDA6B3E07344A7B1CFC40 /* SodaModels.swift in Sources */,
 				DF037E7DF952A73E78CC41EA /* CryptoBridge.swift in Sources */,

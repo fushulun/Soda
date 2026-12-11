@@ -10,6 +10,7 @@ struct SourcesScreen: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var engine = JSSourceEngine.shared
     @ObservedObject private var linkCache = LinkCache.shared
+    @ObservedObject private var latency = SourceLatencyStore.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var showImporter = false
@@ -20,6 +21,7 @@ struct SourcesScreen: View {
     @State private var alertText: String?
     @State private var testingID: String?
     @State private var showDebug = false
+    @State private var isMeasuring = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -130,6 +132,27 @@ struct SourcesScreen: View {
                 .buttonStyle(BounceButtonStyle())
 
                 Button {
+                    measureLatency()
+                } label: {
+                    HStack(spacing: 5) {
+                        if isMeasuring {
+                            ProgressView().tint(Soda.textSecond).scaleEffect(0.6)
+                        } else {
+                            Image(systemName: "speedometer").font(.system(size: 12, weight: .semibold))
+                        }
+                        Text(isMeasuring ? "测速中…" : "测速").font(.soda(13, .semibold))
+                    }
+                    .foregroundStyle(Soda.textSecond)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(Capsule().fill(Soda.ink(0.07)))
+                    .overlay(Capsule().strokeBorder(Soda.ink(0.07), lineWidth: 0.6))
+                }
+                .buttonStyle(BounceButtonStyle())
+                .disabled(engine.sources.isEmpty || isMeasuring)
+                .opacity(engine.sources.isEmpty || isMeasuring ? 0.45 : 1)
+
+                Button {
                     showDebug = true
                 } label: {
                     HStack(spacing: 5) {
@@ -235,10 +258,21 @@ struct SourcesScreen: View {
                         }
                     }
 
-                    Text(subtitle(source))
-                        .font(.soda(10.5))
-                        .foregroundStyle(Soda.textTertiary)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(subtitle(source))
+                            .font(.soda(10.5))
+                            .foregroundStyle(Soda.textTertiary)
+                            .lineLimit(1)
+
+                        if let ms = latency.samples["lx:\(source.id)"] {
+                            Text(ms >= 1000 ? String(format: "%.1fs", Double(ms) / 1000) : "\(ms)ms")
+                                .font(.soda(9.5, .bold))
+                                .foregroundStyle(ms < 800 ? Soda.accent : Soda.star)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(Soda.ink(0.06)))
+                        }
+                    }
 
                     if !source.desc.isEmpty {
                         Text(source.desc)
@@ -414,6 +448,32 @@ struct SourcesScreen: View {
                 alertText = error.localizedDescription
             }
         }
+    }
+
+    /// 对每个启用的音源各问一次真实直链，结果记进 SourceLatencyStore 供排序用
+    private func measureLatency() {
+        guard let song = player.currentSong ?? (songWithInfo()) else {
+            player.show(toast: "先播一首歌再测速")
+            return
+        }
+        isMeasuring = true
+        Task {
+            let outcome = await PlaybackSourceResolver.measureAll(song: song,
+                                                                 quality: PlaybackSettings.shared.quality)
+            isMeasuring = false
+            let ok = outcome.values.compactMap { $0 }
+            if ok.isEmpty {
+                player.show(toast: "这次一个源都没测通（多半是缺少歌曲 ID）")
+            } else {
+                let best = ok.min() ?? 0
+                player.show(toast: "\(ok.count) 个源可用，最快 \(best)ms")
+            }
+        }
+    }
+
+    /// 兜底：队列里找一首带 musicInfo 的歌来测
+    private func songWithInfo() -> Song? {
+        player.allSongs.first { $0.jsMusicInfo != nil }
     }
 
     private func runTest(_ source: JSSource) {

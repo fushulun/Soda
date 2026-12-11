@@ -309,6 +309,13 @@ struct ProfileScreen: View {
                                 ? "接上外接设备会自动切到歌词"
                                 : "已关闭自动切歌词")
                 }
+                settingRow(icon: "shield.lefthalf.filled", title: "过滤试听片段",
+                           value: playbackSettings.filterTrialLinks ? "开" : "关") {
+                    playbackSettings.setFilterTrialLinks(!playbackSettings.filterTrialLinks)
+                    player.show(toast: playbackSettings.filterTrialLinks
+                                ? "解析后会先探测直链，太短/码率太低直接跳过"
+                                : "已关闭探测，按音源返回的原样播放")
+                }
                 settingRow(icon: "wifi", title: "仅 Wi-Fi 下载",
                            value: playbackSettings.wifiOnlyDownload ? "开" : "关") {
                     playbackSettings.setWiFiOnly(!playbackSettings.wifiOnlyDownload)

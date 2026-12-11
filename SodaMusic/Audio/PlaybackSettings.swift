@@ -81,6 +81,8 @@ final class PlaybackSettings: ObservableObject {
     @Published private(set) var wifiOnlyDownload: Bool = false
     /// 接上蓝牙/外接设备时自动亮歌词
     @Published private(set) var autoLyricOnExternal: Bool = true
+    /// 解析出的直链先探测一遍，试听片段直接判死（默认开）
+    @Published private(set) var filterTrialLinks: Bool = true
     /// 音频会话：独占 / 混音 / 压低别人
     @Published private(set) var mixMode: AudioMixMode = .exclusive
 
@@ -97,6 +99,7 @@ final class PlaybackSettings: ObservableObject {
         var wifiOnly: Bool
         var autoLyric: Bool?
         var mixMode: String?
+        var filterTrial: Bool?
     }
 
     private init() {
@@ -121,6 +124,11 @@ final class PlaybackSettings: ObservableObject {
         mixMode = value
         persist()
         onMixModeChanged?()
+    }
+
+    func setFilterTrialLinks(_ value: Bool) {
+        filterTrialLinks = value
+        persist()
     }
 
     func setAutoLyricOnExternal(_ value: Bool) {
@@ -149,7 +157,8 @@ final class PlaybackSettings: ObservableObject {
         let snapshot = Snapshot(quality: quality.rawValue,
                                 wifiOnly: wifiOnlyDownload,
                                 autoLyric: autoLyricOnExternal,
-                                mixMode: mixMode.rawValue)
+                                mixMode: mixMode.rawValue,
+                                filterTrial: filterTrialLinks)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         UserDefaults.standard.set(data, forKey: key)
     }
@@ -161,5 +170,6 @@ final class PlaybackSettings: ObservableObject {
         wifiOnlyDownload = snapshot.wifiOnly
         autoLyricOnExternal = snapshot.autoLyric ?? true
         mixMode = AudioMixMode(rawValue: snapshot.mixMode ?? "") ?? .exclusive
+        filterTrialLinks = snapshot.filterTrial ?? true
     }
 }
