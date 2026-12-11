@@ -235,8 +235,16 @@ final class JSSourceEngine: ObservableObject {
 
         let musicInfo = musicInfo(of: song)
 
+        // 没有明确平台时，从脚本声明的能力里挑第一个支持 musicUrl 的平台，
+        // 以前这里默认塞 "local"，脚本会报「未知音源或没有可用后端: local」
+        let key = song.jsSourceKey
+            ?? source.capabilities?.first(where: { $0.actions.contains("musicUrl") })?.id
+        guard let key else {
+            throw JSSourceError.invalidResult("这个音源没有声明 musicUrl 平台")
+        }
+
         let urlString = try await callMusicURL(sourceID: id,
-                                               sourceKey: song.jsSourceKey ?? "local",
+                                               sourceKey: key,
                                                quality: quality,
                                                musicInfo: musicInfo)
 
@@ -421,10 +429,23 @@ final class JSSourceEngine: ObservableObject {
 
     /// 「测试」按钮用：返回可读的结果描述
     func test(_ song: Song) async -> Result<String, Error> {
-        do {
-            let url = try await resolveMusicURL(song: song)
-            return .success(url.absoluteString)
-        } catch {
+        // 演示歌没有平台 ID，音源又不支持搜索时，测了也白测——先说清楚
+        let hasSearch = sources.contains { source in
+            source.enabled && (source.capabilities?.contains { $0.actions.contains("search") } ?? false)
+        }
+        if song.jsMusicInfo == nil, !hasSearch {
+            return .failure(JSSourceError.invalidResult(
+                "这首歌没有平台 ID，当前音源也没声明 search，无法自动匹配。\n" +
+                "去「调试台」手填 musicInfo 解析，或者换一个支持 search 的音源。"))
+        }
+
+        let result = await PlaybackSourceResolver.resolve(song: song,
+                                                          quality: PlaybackSettings.shared.quality,
+                                                          force: true)
+        switch result {
+        case .success(let playback):
+            return .success(playback.url.absoluteString)
+        case .failure(let error):
             return .failure(error)
         }
     }
