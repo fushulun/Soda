@@ -401,6 +401,7 @@ final class JSSourceEngine: ObservableObject {
         }
         let runtime = try runtime(for: source)
         guard runtime.handler != nil else { throw JSSourceError.notRegistered }
+        try Self.checkHostAPI(runtime.context, sourceName: source.name)
 
         let info: [String: Any] = [
             "musicInfo": musicInfo,
@@ -792,6 +793,18 @@ final class JSSourceEngine: ObservableObject {
               let json = String(data: data, encoding: .utf8) else { return "\"\"" }
         // json 形如 ["..."]，剥掉方括号就是合法的 JS 字符串字面量
         return String(json.dropFirst().dropLast())
+    }
+
+    /// 宿主 API 自检：缺 setTimeout 这类东西时，脚本只会报
+    /// "Can't find variable: setTimeout"，看不出是环境问题，先翻译成人话。
+    private static func checkHostAPI(_ context: JSContext, sourceName: String) throws {
+        let required = ["setTimeout", "clearTimeout"]
+        for name in required {
+            let value = context.objectForKeyedSubscript(name)
+            if value == nil || value!.isUndefined {
+                throw JSSourceError.jsError("运行环境缺少 \(name)（\(sourceName) 需要它做超时处理，请升级 App）")
+            }
+        }
     }
 
     // MARK: 元信息解析
