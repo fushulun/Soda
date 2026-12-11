@@ -500,7 +500,7 @@ struct SearchScreen: View {
                 player.playExternal(song, url: source.url, headers: source.headers)
             } catch {
                 if MFAccountStore.looksLikeExpired(error.localizedDescription) {
-                    MFAccountStore.shared.markExpired(plugin.id)
+                    MFAccountStore.shared.markExpired(hit.pluginID)
                     player.show(toast: "登录已过期，去「MusicFree 插件」重新登录")
                 } else {
                     player.show(toast: error.localizedDescription)
