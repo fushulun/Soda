@@ -48,6 +48,7 @@
 		AB56F04C2A5F43CCB9AB5FEA /* SodaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC51A2C054A5F2AE5F3FBF1 /* SodaTheme.swift */; };
 		D24A4CE4392E8885D3FFDB53 /* SodaComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17060C105A44D67BE2F29D3 /* SodaComponents.swift */; };
 		962D527BE7C00356F7BAFA22 /* ArtistScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96FA027C053DF918C303282C /* ArtistScreen.swift */; };
+		0D79FA72CA3A71179D7B800C /* PlatformSearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472AC7B4052C46C790F9FDF9 /* PlatformSearchScreen.swift */; };
 		A5F0EA5E46E6B66ACE07235D /* PlaylistDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BAAEF2DF9C926B549357B67 /* PlaylistDetailScreen.swift */; };
 		69EB456E6D1746087564268F /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96CBCBC760520393F824A0C2 /* SearchScreen.swift */; };
 		39BF281A3054B664E934693C /* FeedScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E7FDC95D8631EBD5325DB8F /* FeedScreen.swift */; };
@@ -128,6 +129,7 @@
 		0EC51A2C054A5F2AE5F3FBF1 /* SodaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SodaTheme.swift"; sourceTree = "<group>"; };
 		C17060C105A44D67BE2F29D3 /* SodaComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SodaComponents.swift"; sourceTree = "<group>"; };
 		96FA027C053DF918C303282C /* ArtistScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArtistScreen.swift"; sourceTree = "<group>"; };
+		472AC7B4052C46C790F9FDF9 /* PlatformSearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlatformSearchScreen.swift"; sourceTree = "<group>"; };
 		4BAAEF2DF9C926B549357B67 /* PlaylistDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaylistDetailScreen.swift"; sourceTree = "<group>"; };
 		96CBCBC760520393F824A0C2 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SearchScreen.swift"; sourceTree = "<group>"; };
 		8E7FDC95D8631EBD5325DB8F /* FeedScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FeedScreen.swift"; sourceTree = "<group>"; };
@@ -344,6 +346,7 @@
 			isa = PBXGroup;
 			children = (
 				96FA027C053DF918C303282C /* ArtistScreen.swift */,
+				472AC7B4052C46C790F9FDF9 /* PlatformSearchScreen.swift */,
 				4BAAEF2DF9C926B549357B67 /* PlaylistDetailScreen.swift */,
 				96CBCBC760520393F824A0C2 /* SearchScreen.swift */,
 			);
@@ -536,6 +539,7 @@
 				AB56F04C2A5F43CCB9AB5FEA /* SodaTheme.swift in Sources */,
 				D24A4CE4392E8885D3FFDB53 /* SodaComponents.swift in Sources */,
 				962D527BE7C00356F7BAFA22 /* ArtistScreen.swift in Sources */,
+				0D79FA72CA3A71179D7B800C /* PlatformSearchScreen.swift in Sources */,
 				A5F0EA5E46E6B66ACE07235D /* PlaylistDetailScreen.swift in Sources */,
 				69EB456E6D1746087564268F /* SearchScreen.swift in Sources */,
 				39BF281A3054B664E934693C /* FeedScreen.swift in Sources */,

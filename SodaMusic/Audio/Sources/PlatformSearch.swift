@@ -59,11 +59,41 @@ enum PlatformSearch {
             .0
     }
 
+    /// 三个平台一起搜，按平台分组返回（不做打分，交给调用方展示）
+    static func searchAll(keyword: String) async -> [PlatformHit] {
+        let trimmed = keyword.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return [] }
+
+        return await withTaskGroup(of: [PlatformHit].self) { group in
+            for platform in supportedPlatforms {
+                group.addTask {
+                    switch platform {
+                    case "wy": return await netease(trimmed, limit: 8)
+                    case "tx": return await qq(trimmed, limit: 8)
+                    case "kg": return await kugou(trimmed, limit: 8)
+                    default:   return []
+                    }
+                }
+            }
+            var all: [PlatformHit] = []
+            for await list in group { all.append(contentsOf: list) }
+            // 平台顺序固定：网易 → QQ → 酷狗，同平台内保持接口返回顺序
+            let order = ["wy", "tx", "kg"]
+            return all.enumerated()
+                .sorted { lhs, rhs in
+                    let l = order.firstIndex(of: lhs.element.platform) ?? 9
+                    let r = order.firstIndex(of: rhs.element.platform) ?? 9
+                    return l == r ? lhs.offset < rhs.offset : l < r
+                }
+                .map(\.element)
+        }
+    }
+
     // MARK: 网易云
 
-    private static func netease(_ keyword: String) async -> [PlatformHit] {
+    private static func netease(_ keyword: String, limit: Int = 10) async -> [PlatformHit] {
         guard let encoded = keyword.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://music.163.com/api/search/get/web?s=\(encoded)&type=1&limit=10") else {
+              let url = URL(string: "https://music.163.com/api/search/get/web?s=\(encoded)&type=1&limit=\(limit)") else {
             return []
         }
         guard let json = await getJSON(url), 
@@ -96,9 +126,9 @@ enum PlatformSearch {
 
     // MARK: QQ 音乐
 
-    private static func qq(_ keyword: String) async -> [PlatformHit] {
+    private static func qq(_ keyword: String, limit: Int = 10) async -> [PlatformHit] {
         guard let encoded = keyword.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=\(encoded)&format=json&p=1&n=10") else {
+              let url = URL(string: "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?w=\(encoded)&format=json&p=1&n=\(limit)") else {
             return []
         }
         guard let json = await getJSON(url),
@@ -133,9 +163,9 @@ enum PlatformSearch {
 
     // MARK: 酷狗
 
-    private static func kugou(_ keyword: String) async -> [PlatformHit] {
+    private static func kugou(_ keyword: String, limit: Int = 10) async -> [PlatformHit] {
         guard let encoded = keyword.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://mobilecdn.kugou.com/api/v3/search/song?format=json&keyword=\(encoded)&page=1&pagesize=10") else {
+              let url = URL(string: "https://mobilecdn.kugou.com/api/v3/search/song?format=json&keyword=\(encoded)&page=1&pagesize=\(limit)") else {
             return []
         }
         guard let json = await getJSON(url),

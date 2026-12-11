@@ -25,10 +25,52 @@ struct SearchScreen: View {
     @State private var playingID: String?
     @State private var addToPlaylistMusic: MFMusic?
     @State private var searchTask: Task<Void, Never>?
+    @State private var showPlatformSearch = false
 
     enum OnlineState { case idle, searching, done, failed }
 
     private var songs: [Song] { player.allSongs }
+
+    /// 平台搜歌入口：搜真歌（网易/QQ/酷狗），不依赖音源有没有 search
+    private var platformEntry: some View {
+        Button {
+            showPlatformSearch = true
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Soda.brandGradient)
+                        .frame(width: 32, height: 32)
+                    Image(systemName: "globe.asia.australia")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.black.opacity(0.7))
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("平台搜歌")
+                        .font(.soda(13, .semibold))
+                        .foregroundStyle(Soda.textPrimary)
+                    Text("搜网易 / QQ / 酷狗的真歌，直接播")
+                        .font(.soda(10.5))
+                        .foregroundStyle(Soda.textTertiary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Soda.textTertiary)
+            }
+            .padding(12)
+            .background(Soda.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Soda.ink(0.07), lineWidth: 0.7)
+            )
+            .padding(.horizontal, 20)
+        }
+        .buttonStyle(.plain)
+    }
 
     private var results: [Song] {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -49,6 +91,10 @@ struct SearchScreen: View {
                 searchBar
 
                 ScrollView(.vertical, showsIndicators: false) {
+                    platformEntry
+                        .padding(.top, 4)
+                        .padding(.bottom, 12)
+
                     if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         discoverBody
                     } else {
@@ -63,6 +109,14 @@ struct SearchScreen: View {
         }
         .onChange(of: query) { _, newValue in
             scheduleOnlineSearch(newValue)
+        }
+        .sheet(isPresented: $showPlatformSearch) {
+            PlatformSearchScreen(keyword: query.trimmingCharacters(in: .whitespaces))
+                .environmentObject(player)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+                .presentationCornerRadius(Soda.Radius.sheet)
+                .presentationBackground(Soda.bgElevated)
         }
         .sheet(item: $addToPlaylistMusic) { music in
             AddToPlaylistSheet(songID: MFBridge.songID(for: music))
