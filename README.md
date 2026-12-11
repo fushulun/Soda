@@ -1,4 +1,4 @@
-# 汽水音乐风 · iOS 音乐播放器（SwiftUI）
+# Soda · 汽水音乐风 iOS 音乐播放器（SwiftUI）
 
 仿 **汽水音乐** 交互与视觉的 iOS 端播放器：沉浸式竖滑切歌、全屏唱片/歌词双模、**逐字卡拉OK歌词**、评论区半屏弹层、**歌单详情页 / 歌手主页**、**锁屏线控**、MiniPlayer 悬浮条。
 纯 SwiftUI + AVFoundation + MediaPlayer，**零图片素材**（封面默认代码生成渐变，也可以接真实专辑图），拉下来就能跑。
@@ -1624,19 +1624,24 @@ node tools/probe-mf.mjs <插件.js>        # MusicFree：依赖 + search + 取�
 
 ### 图标
 
-`SodaMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`，1024×1024，**不能带透明通道**。
+当前图标是青色玻璃球 + 绿色音符，1024×1024，**RGB 无透明通道**。
 
-现在这张是脚本画的（汽水绿渐变 + 白色 EQ 竖条），想改风格就改 `tools/make-icon.py`
-里的 `TOP_LEFT` / `BOTTOM_RIGHT` / `BARS` 三个常量，然后：
+`tools/make-icon.py` 负责把一张原图加工成 iOS 要的样子，做三件事：
+
+1. 按「非纯白内容」自动裁掉四周白边
+2. 原图如果自带圆角，用相邻边缘色把那四个角补上（不然会露出白角）
+3. 缩放成 1024×1024 并强制 RGB（带 alpha 的话 App Store 拒包）
 
 ```bash
-python tools/make-icon.py
+python tools/make-icon.py path/to/你的原图.png
+# 原图圆角更圆/更方的话：--radius 0.163 调这个比例
 ```
 
-换了设计稿的话，直接替换同名 PNG、保持 1024×1024 + 无 alpha 即可，
-`Contents.json` 是 iOS 单尺寸格式（`"platform": "ios", "size": "1024x1024"`），不用改。
+输出直接覆盖 `SodaMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`，
+`Contents.json` 是 iOS 单尺寸格式，不用动。
 
-> 有 alpha 通道的话 App Store 会拒包，导出时记得选「无透明」。
+> 不想用脚本也行：随便什么工具导出 1024×1024、**无 alpha**、**直角不要圆角**的 PNG，
+> 同名替换即可（圆角部分交给 iOS 自己裁）。
 
 ### 名字
 
@@ -1647,17 +1652,16 @@ python tools/make-icon.py
 | `CFBundleDisplayName` | 主屏图标下面那行字 |
 | `CFBundleName` | 系统内部/设置里的名字（默认跟 target 同名） |
 
-想改主屏名字，**改生成器里的常量**，别去改 pbxproj：
+名字在生成器顶部，**别去改 pbxproj**：
 
 ```js
 // tools/gen-xcodeproj.mjs 第 22 行左右
-const APP_DISPLAY_NAME = "汽水音乐";
-const WIDGET_DISPLAY_NAME = "汽水音乐";
+const APP_DISPLAY_NAME = "Soda";
+const WIDGET_DISPLAY_NAME = "Soda";
 ```
 
-改完 `node tools/gen-xcodeproj.mjs` 重新生成就是新名字。
-
-Widget 扩展的名字单独一个常量，因为主屏上小组件列表里显示的是它自己的名字。
+改完 `node tools/gen-xcodeproj.mjs` 重新生成。Widget 是独立常量，因为小组件列表里
+显示的是扩展自己的名字。
 
 ---
 

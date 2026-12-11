@@ -19,8 +19,8 @@ const SRC_DIR = path.join(ROOT, "SodaMusic");        // 源码根目录
 const PROJ_NAME = "SodaMusic";                        // 工程名 / target 名
 const BUNDLE_ID = "com.soda.music";
 // 主屏显示的名字（改这里，别去改 pbxproj）
-const APP_DISPLAY_NAME = "汽水音乐";
-const WIDGET_DISPLAY_NAME = "汽水音乐";
+const APP_DISPLAY_NAME = "Soda";
+const WIDGET_DISPLAY_NAME = "Soda";
 const WIDGET_NAME = "SodaMusicWidget";                 // 小组件扩展 target
 const WIDGET_BUNDLE_ID = "com.soda.music.widget";
 const WIDGET_DIR = path.join(ROOT, WIDGET_NAME);

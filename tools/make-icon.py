@@ -1,76 +1,99 @@
 #!/usr/bin/env python3
-"""生成 App 图标（1024×1024，无透明通道）。
+"""把一张方形图标原图处理成 iOS 用的 1024×1024 无透明 App 图标。
 
-风格跟着 App 走：汽水绿到青的渐变 + 白色 EQ 竖条。
-改配色/图案改这里的常量，重跑即可，别去手搓 PNG。
+做三件事：
+  1. 裁掉四周的白边（按"非纯白内容"自动找 bbox）
+  2. 把原图自带圆角挡住的那四个角用相邻边缘色补上（避免出现白角）
+  3. 缩放到 1024×1024 并转成 RGB（不带 alpha，否则 App Store 拒包）
 
-用法：python tools/make-icon.py
+用法：
+    python tools/make-icon.py path/to/icon.png
+    python tools/make-icon.py path/to/icon.png --radius 0.163
 """
 
-from PIL import Image, ImageDraw, ImageFilter
+import argparse
+import os
+import sys
 
+from PIL import Image, ImageChops, ImageDraw
+
+OUT = "SodaMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
 SIZE = 1024
-TOP_LEFT = (59, 232, 123)      # #3BE87B 汽水绿
-BOTTOM_RIGHT = (31, 201, 201)  # #1FC9C9 青
-BARS = [0.42, 0.68, 1.0, 0.62, 0.36]   # 五根竖条的相对高度
-BAR_WIDTH = 94
-BAR_GAP = 46
-BAR_RADIUS = 40
 
 
-def gradient(size):
-    """对角渐变：先横向插值，再纵向叠加，最后转成 RGB。"""
-    img = Image.new("RGB", (size, size))
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            t = (x / size + y / size) / 2
-            px[x, y] = (
-                int(TOP_LEFT[0] + (BOTTOM_RIGHT[0] - TOP_LEFT[0]) * t),
-                int(TOP_LEFT[1] + (BOTTOM_RIGHT[1] - TOP_LEFT[1]) * t),
-                int(TOP_LEFT[2] + (BOTTOM_RIGHT[2] - TOP_LEFT[2]) * t),
-            )
-    return img
+def is_white(pixel, threshold=245):
+    return all(c > threshold for c in pixel[:3])
+
+
+def content_bbox(image):
+    white = Image.new("RGB", image.size, (255, 255, 255))
+    diff = ImageChops.difference(image.convert("RGB"), white).convert("L")
+    mask = diff.point(lambda v: 255 if v > 12 else 0)
+    bbox = mask.getbbox()
+    if bbox is None:
+        raise SystemExit("整张图都是白的，是不是选错文件了")
+    return bbox
+
+
+def square_crop(image):
+    left, top, right, bottom = content_bbox(image)
+    side = min(right - left, bottom - top)
+    cx = (left + right) // 2
+    cy = (top + bottom) // 2
+    return image.convert("RGB").crop((cx - side // 2, cy - side // 2,
+                                      cx - side // 2 + side, cy - side // 2 + side))
+
+
+def fill_corners(image, radius_ratio):
+    """每一行取左右最外侧非白像素的颜色，铺满该行；圆角外就被这些色补齐。"""
+    w, h = image.size
+    px = image.load()
+
+    strip = Image.new("RGB", (1, h))
+    sp = strip.load()
+    fallback = (60, 160, 190)
+
+    for y in range(h):
+        left = right = None
+        for x in range(w):
+            if not is_white(px[x, y]):
+                left = px[x, y]
+                break
+        for x in range(w - 1, -1, -1):
+            if not is_white(px[x, y]):
+                right = px[x, y]
+                break
+        if left and right:
+            fallback = ((left[0] + right[0]) // 2, (left[1] + right[1]) // 2, (left[2] + right[2]) // 2)
+        sp[0, y] = fallback
+
+    background = strip.resize((w, h), Image.NEAREST)
+
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, w - 1, h - 1], radius=int(w * radius_ratio), fill=255
+    )
+    return Image.composite(image, background, mask)
 
 
 def main():
-    img = gradient(SIZE).convert("RGBA")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", help="原图路径（正方形最佳，带白边也能处理）")
+    parser.add_argument("--radius", type=float, default=0.163, help="原图圆角占边长比例")
+    parser.add_argument("--out", default=OUT)
+    args = parser.parse_args()
 
-    # 左上角一团柔光，避免大色块太平
-    glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    g = ImageDraw.Draw(glow)
-    g.ellipse((-260, -300, 760, 700), fill=(255, 255, 255, 46))
-    glow = glow.filter(ImageFilter.GaussianBlur(120))
-    img = Image.alpha_composite(img, glow)
+    if not os.path.exists(args.source):
+        raise SystemExit(f"找不到文件：{args.source}")
 
-    # 五根竖条：底部对齐、垂直居中
-    bars = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    d = ImageDraw.Draw(bars)
+    image = Image.open(args.source)
+    squared = square_crop(image)
+    filled = fill_corners(squared, args.radius)
+    final = filled.resize((SIZE, SIZE), Image.LANCZOS).convert("RGB")
+    final.save(args.out, "PNG", optimize=True)
 
-    total_w = len(BARS) * BAR_WIDTH + (len(BARS) - 1) * BAR_GAP
-    start_x = (SIZE - total_w) // 2
-    max_bar_h = int(SIZE * 0.50)
-    baseline = SIZE // 2 + max_bar_h // 2
-
-    for i, ratio in enumerate(BARS):
-        h = int(max_bar_h * ratio)
-        x0 = start_x + i * (BAR_WIDTH + BAR_GAP)
-        d.rounded_rectangle(
-            (x0, baseline - h, x0 + BAR_WIDTH, baseline),
-            radius=BAR_RADIUS,
-            fill=(255, 255, 255, 235),
-        )
-
-    # 竖条外发光
-    shadow = bars.filter(ImageFilter.GaussianBlur(38))
-    img = Image.alpha_composite(img, shadow)
-    img = Image.alpha_composite(img, bars)
-
-    out = img.convert("RGB")
-    target = "SodaMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
-    out.save(target, "PNG", optimize=True)
-    print("saved", target, out.size)
+    print(f"[ok] {args.out}  {final.size[0]}x{final.size[1]}  mode={final.mode}")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -703,7 +703,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"SodaMusic/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";
+				INFOPLIST_KEY_CFBundleDisplayName = "Soda";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIBackgroundModes = audio;
@@ -735,7 +735,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"SodaMusic/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";
+				INFOPLIST_KEY_CFBundleDisplayName = "Soda";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIBackgroundModes = audio;
@@ -764,7 +764,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "SodaMusicWidget/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";
+				INFOPLIST_KEY_CFBundleDisplayName = "Soda";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 									"$(inherited)",
@@ -789,7 +789,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "SodaMusicWidget/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "汽水音乐";
+				INFOPLIST_KEY_CFBundleDisplayName = "Soda";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 									"$(inherited)",
