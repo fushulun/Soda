@@ -1,57 +1,46 @@
 name: ios-build
-
 # 这个 workflow 才真正出 ipa。
 # GitHub 的 Linux runner 没有 Xcode，所以必须跑在 macOS runner 上。
 # 公开仓库用 GitHub 托管的 macOS runner 不计费。
-
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
-
 jobs:
   build-ipa:
     name: 构建未签名 ipa
-    runs-on: macos-14
+    runs-on: macos-15-intel
     timeout-minutes: 60
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: 环境自检
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           node --version
-
       - name: 生成工程并自检
         run: |
           node tools/gen-xcodeproj.mjs
           node tools/check-pbxproj.mjs
           node tools/check-project.mjs
-
       - name: 构建未签名 ipa
         run: |
           chmod +x tools/build-ipa.sh
           ./tools/build-ipa.sh --unsigned
-
       - name: 列出产物
         run: |
           ls -lh build/
           unzip -l build/SodaMusic.ipa | head -20
-
       - uses: actions/upload-artifact@v4
         with:
           name: SodaMusic-ipa
           path: build/SodaMusic.ipa
           if-no-files-found: error
           retention-days: 30
-
       - name: 打 tag 时自动挂到 Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
