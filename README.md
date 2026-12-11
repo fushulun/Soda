@@ -1773,7 +1773,73 @@ TEAM_ID=ABCDE12345 ./tools/build-ipa.sh --method app-store
 
 ---
 
-## 十三、接入 Codemagic 云端构建
+## 十三、版本号与发版
+
+### 两套号，别混
+
+| 键 | 长什么样 | 谁看 | 什么时候动 |
+|---|---|---|---|
+| `CFBundleShortVersionString`（`MARKETING_VERSION`） | `0.1.0` | 用户、App Store 页面 | 每次发版 |
+| `CFBundleVersion`（`CURRENT_PROJECT_VERSION`） | `127` | 只有 Apple 和测试工具看 | 每次上传都必须是新号 |
+
+规则：**同一个版本号下构建号必须递增**，否则 App Store Connect 直接拒收。重传同一个包也得 +1。
+
+### 版本号怎么排
+
+`主.次.修`，够用就好：
+
+- **修**（0.1.1）：修 bug、调文案、换图标，不改功能面
+- **次**（0.2.0）：加功能，向后兼容
+- **主**（1.0.0）：面向真实用户发布，或者改了数据结构需要迁移
+
+0.x 阶段可以随便发，「能装上、能用」就算数；到 1.0 才开始讲兼容性。
+
+### 只改一个地方
+
+```js
+// tools/gen-xcodeproj.mjs 第 24 行
+const MARKETING_VERSION = "0.1.0";
+const CURRENT_PROJECT_VERSION = "1";
+```
+
+改完 `node tools/gen-xcodeproj.mjs`，四个 build config（App 的 Debug/Release + Widget 的 Debug/Release）一起生效。
+
+**构建号不用手改**——`tools/build-ipa.sh` 会自动算：
+
+```bash
+BUILD_NUMBER   # 环境变量优先
+     ↓ 没有的话
+git rev-list --count HEAD   # 仓库里的提交数，天然递增
+     ↓ 不在 git 仓库里
+date +%Y%m%d%H             # 时间戳兜底
+```
+
+Codemagic 每次都从 git 拉，所以构建号就是提交数，永远不会重复。
+
+### git tag 与 Release
+
+tag 用 `v` 前缀，和 `MARKETING_VERSION` 一一对应：
+
+```bash
+git tag -a v0.1.0 -m "首个可用版本"
+git push origin v0.1.0
+
+# 或者用 gh 一步到位（打 tag + 建 Release + 附 ipa）
+gh release create v0.1.0 build/SodaMusic.ipa \
+  --title "v0.1.0 · 首个可用版本" \
+  --notes-file <(sed -n '/## \[0.1.0\]/,$p' CHANGELOG.md)
+```
+
+### 更新日志
+
+`CHANGELOG.md` 跟 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 走，
+分 `新增 / 变更 / 修复 / 移除`，最新版本在最上面，未发布的写进「未发布」小节。
+
+**发版时三件事一起做**：改 `MARKETING_VERSION` → 在 `CHANGELOG.md` 顶部记一笔 → 打 tag。
+
+---
+
+## 十四、接入 Codemagic 云端构建
 
 仓库根目录已经有 `codemagic.yaml`，两个工作流：
 
@@ -1825,7 +1891,7 @@ App Store Connect 选 **API key** 方式填入 → 集成名写 **`SodaAppStoreK
 
 ---
 
-## 十四、还没做的（想做随时说）
+## 十五、还没做的（想做随时说）
 
 **音源协议侧**
 

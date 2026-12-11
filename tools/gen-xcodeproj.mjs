@@ -20,6 +20,11 @@ const PROJ_NAME = "SodaMusic";                        // 工程名 / target 名
 const BUNDLE_ID = "com.soda.music";
 // 主屏显示的名字（改这里，别去改 pbxproj）
 const APP_DISPLAY_NAME = "Soda";
+// 版本号：只改这两行
+//   MARKETING_VERSION      用户看到的版本（主.次.修）
+//   CURRENT_PROJECT_VERSION 构建号，CI 里会被 git 提交数覆盖
+const MARKETING_VERSION = "0.1.0";
+const CURRENT_PROJECT_VERSION = "1";
 const WIDGET_DISPLAY_NAME = "Soda";
 const WIDGET_NAME = "SodaMusicWidget";                 // 小组件扩展 target
 const WIDGET_BUNDLE_ID = "com.soda.music.widget";
@@ -474,7 +479,7 @@ const targetCommon = [
   "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
   "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;",
   "CODE_SIGN_STYLE = Automatic;",
-  "CURRENT_PROJECT_VERSION = 1;",
+  `CURRENT_PROJECT_VERSION = ${CURRENT_PROJECT_VERSION};`,
   `DEVELOPMENT_ASSET_PATHS = "\\"${PROJ_NAME}/Preview Content\\"";`,
   "ENABLE_PREVIEWS = YES;",
   "GENERATE_INFOPLIST_FILE = YES;",
@@ -491,7 +496,7 @@ const targetCommon = [
   `${T}${T}${T}${T}${T}"$(inherited)",`,
   `${T}${T}${T}${T}${T}"@executable_path/Frameworks",`,
   `${T}${T}${T}${T});`,
-  "MARKETING_VERSION = 1.0;",
+  `MARKETING_VERSION = ${MARKETING_VERSION};`,
   `PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID};`,
   'PRODUCT_NAME = "$(TARGET_NAME)";',
   'SWIFT_EMIT_LOC_STRINGS = YES;',
@@ -501,7 +506,7 @@ const targetCommon = [
 
 const widgetSettings = [
   "CODE_SIGN_STYLE = Automatic;",
-  "CURRENT_PROJECT_VERSION = 1;",
+  `CURRENT_PROJECT_VERSION = ${CURRENT_PROJECT_VERSION};`,
   "GENERATE_INFOPLIST_FILE = YES;",
   `INFOPLIST_FILE = "${WIDGET_NAME}/Info.plist";`,
   `INFOPLIST_KEY_CFBundleDisplayName = "${WIDGET_DISPLAY_NAME}";`,
@@ -511,7 +516,7 @@ const widgetSettings = [
   `${T}${T}${T}${T}${T}"@executable_path/Frameworks",`,
   `${T}${T}${T}${T}${T}"@executable_path/../../Frameworks",`,
   `${T}${T}${T}${T});`,
-  "MARKETING_VERSION = 1.0;",
+  `MARKETING_VERSION = ${MARKETING_VERSION};`,
   `PRODUCT_BUNDLE_IDENTIFIER = ${WIDGET_BUNDLE_ID};`,
   'PRODUCT_NAME = "$(TARGET_NAME)";',
   "SKIP_INSTALL = YES;",

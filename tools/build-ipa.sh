@@ -49,6 +49,16 @@ if [[ -n "${APP_STORE_CONNECT_KEY_PATH:-}" && -n "${APP_STORE_CONNECT_KEY_IDENTI
   echo "==> 检测到 App Store Connect API Key，启用自动签名"
 fi
 
+# 构建号：CI 里用提交数，本地没有 git 就用时间戳。Apple 要求同一版本下递增。
+if [[ -z "${BUILD_NUMBER:-}" ]]; then
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    BUILD_NUMBER="$(git rev-list --count HEAD)"
+  else
+    BUILD_NUMBER="$(date +%Y%m%d%H)"
+  fi
+fi
+echo "==> 构建号 ${BUILD_NUMBER}"
+
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}"
 
@@ -65,6 +75,7 @@ if [[ "${UNSIGNED}" == "1" ]]; then
     -derivedDataPath "${BUILD_DIR}/dd" \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \
+    CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
     CODE_SIGN_IDENTITY="" \
     build
 
@@ -100,6 +111,7 @@ xcodebuild \
   -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="${TEAM_ID}" \
   CODE_SIGN_STYLE=Automatic \
+  CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
   ${ASC_AUTH[@]+"${ASC_AUTH[@]}"} \
   archive
 
