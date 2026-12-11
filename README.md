@@ -1773,7 +1773,70 @@ TEAM_ID=ABCDE12345 ./tools/build-ipa.sh --method app-store
 
 ---
 
-## 十三、版本号与发版
+## 十三、音源解析（多源竞速 + 直链探测）
+
+音源不止一个，播放时不该一条道走到黑。这块照着一份成熟实现（Coda）重构过，
+现在是这个流程：
+
+```
+load(song)
+  ├─ 本地下载 → 直链缓存 → song.audioURL        （有就直接播）
+  └─ 否则 PlaybackSourceResolver.resolve()
+       ├─ 候选源：所有启用的洛雪脚本（+ mf- 歌的 MusicFree 插件）
+       ├─ 排序：指定源优先 → 实测延迟快的在前 → 没测过的垫底
+       ├─ 并行开跑，单源 8 秒超时、总 15 秒
+       ├─ 每个源拿到地址后先 LinkProbe 探测
+       │    └─ 试听片段（码率 < 48k）→ 判死，换下一个
+       └─ 第一个能播的立刻返回，其余取消
+```
+
+### 三个新零件
+
+| 文件 | 干什么 |
+|---|---|
+| `Audio/Sources/PlaybackSourceResolver.swift` | 并行竞速、超时、音质 token 选择、失败记忆接线 |
+| `Audio/Sources/LinkProbe.swift` | `Range: bytes=0-41` 探 42 字节，判格式 + 估码率 + 挡试听 |
+| `Audio/Sources/SourceLatencyStore.swift` | 测到的毫秒数持久化；顺带放着 `SourceFailureMemory` |
+
+### 直链探测为什么必要
+
+音源脚本经常返回"试听版"链接却**不报错**，表现是放 30 秒突然断，看着像播放器坏了。探测用
+`Content-Range` 拿总字节数，除以时长估码率：
+
+```swift
+let kbps = byteCount * 8 / durationSeconds / 1000
+if kbps < 48 { isTrial = true }   // 直接判死
+```
+
+服务器不肯给 Range 的（返回 200 也可能是好链）就不拦，**只在能确认是试听时拒绝**。
+
+### 音质 token 的选择
+
+洛雪脚本各自声明一堆 token（`128k/320k/flac/flac24bit`），不能硬要它没有的档：
+
+```swift
+// 在脚本声明过的档里，挑不超过期望的最高一档
+let known = order.filter { declared.contains($0) }
+return known.last { order.firstIndex(of: $0)! <= limit } ?? known[0]
+```
+
+以前我们对只声明 `128k` 的源也要 `flac`，必然失败；现在会自动降到它能给的档。
+
+### 失败记忆
+
+`SourceFailureMemory` 按 `(源, 歌, 档位)` 记 10 分钟：确认没戏的不再反复问。
+超时**不记**——那是"这次网络不好"，下次还要试。手动"重新解析"时会先清掉这首歌的记忆。
+
+### 测速
+
+音源管理页右上角「测速」：对每个启用的脚本各问一次真实直链，把毫秒数记下来，
+卡片上直接显示（`< 800ms` 绿、更慢是黄）。测速结果同时决定解析顺序。
+
+设置里新增「过滤试听片段」开关，默认开；关掉就按音源返回的原样播。
+
+---
+
+## 十四、版本号与发版
 
 ### 两套号，别混
 
@@ -1839,7 +1902,7 @@ gh release create v0.1.0 build/SodaMusic.ipa \
 
 ---
 
-## 十四、接入 Codemagic 云端构建
+## 十五、接入 Codemagic 云端构建
 
 仓库根目录已经有 `codemagic.yaml`，两个工作流：
 
@@ -1917,7 +1980,7 @@ export CM_APP_ID=...      # 应用设置页 URL 里那段
 
 ---
 
-## 十五、还没做的（想做随时说）
+## 十六、还没做的（想做随时说）
 
 **音源协议侧**
 
