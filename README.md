@@ -18,6 +18,45 @@
 
 想提 PR 先看 [`CONTRIBUTING.md`](CONTRIBUTING.md)：环境、涉及的三条自检命令、提交规范、别提交什么，都写在里面。
 
+## 界面预览
+
+> 下面是从设计稿切出来的单屏图。可交互版本见 [`preview/soda-preview.html`](preview/soda-preview.html)
+> （浏览器直接打开，右上角能切 **深色 / 浅色 / 对照**）。
+
+<table>
+  <tr>
+    <td align="center"><img src="preview/shot-01-dark.png" width="240"><br><sub>① 首页 · 沉浸式竖滑切歌</sub></td>
+    <td align="center"><img src="preview/shot-02-dark.png" width="240"><br><sub>② 全屏播放页 · 歌词模式（点封面切唱片）</sub></td>
+    <td align="center"><img src="preview/shot-03-dark.png" width="240"><br><sub>③ 发现 · 搜索 / 歌单 / 热歌榜（带 MiniPlayer）</sub></td>
+    <td align="center"><img src="preview/shot-13-dark.png" width="240"><br><sub>⑬ 锁屏 · Live Activity 卡片 + 系统媒体控件</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>展开全部 15 屏（左深色 / 右浅色）</b></summary>
+
+| 页面 | 深色 | 浅色 |
+|---|---|---|
+| ① 首页 · 沉浸式竖滑切歌 | <img src="preview/shot-01-dark.png" width="200"> | <img src="preview/shot-01-light.png" width="200"> |
+| ② 全屏播放页 · 歌词模式（点封面切唱片） | <img src="preview/shot-02-dark.png" width="200"> | <img src="preview/shot-02-light.png" width="200"> |
+| ③ 发现 · 搜索 / 歌单 / 热歌榜（带 MiniPlayer） | <img src="preview/shot-03-dark.png" width="200"> | <img src="preview/shot-03-light.png" width="200"> |
+| ④ 歌单详情 · 播放全部 / 收藏 / 按时长排序 + 歌曲列表 | <img src="preview/shot-04-dark.png" width="200"> | <img src="preview/shot-04-light.png" width="200"> |
+| ⑤ 歌手主页 · 关注 / 热门单曲 / 参与歌单 / 简介 | <img src="preview/shot-05-dark.png" width="200"> | <img src="preview/shot-05-light.png" width="200"> |
+| ⑥ 评论弹层 · 分页加载 / 展开收起回复 / 回复 @某人 | <img src="preview/shot-06-dark.png" width="200"> | <img src="preview/shot-06-light.png" width="200"> |
+| ⑦ 播放队列 · 正在播放 / 待播列表 / 长按调整 | <img src="preview/shot-07-dark.png" width="200"> | <img src="preview/shot-07-light.png" width="200"> |
+| ⑧ 下载管理 · 进度 / 大小 / 失败原因 / 删除 | <img src="preview/shot-08-dark.png" width="200"> | <img src="preview/shot-08-light.png" width="200"> |
+| ⑨ 播放历史 · 今天 / 昨天 / 更早 + 播放全部 | <img src="preview/shot-09-dark.png" width="200"> | <img src="preview/shot-09-light.png" width="200"> |
+| ⑩ 音源管理 · 能力标签 / 调试台 / 直链缓存 | <img src="preview/shot-10-dark.png" width="200"> | <img src="preview/shot-10-light.png" width="200"> |
+| ⑪ MusicFree · 插件搜索 / 长按喜欢入队 | <img src="preview/shot-11-dark.png" width="200"> | <img src="preview/shot-11-light.png" width="200"> |
+| ⑫ 插件账号 · 扫码登录 / Cookie 注入 | <img src="preview/shot-12-dark.png" width="200"> | <img src="preview/shot-12-light.png" width="200"> |
+| ⑬ 锁屏 · Live Activity 卡片 + 系统媒体控件 | <img src="preview/shot-13-dark.png" width="200"> | <img src="preview/shot-13-light.png" width="200"> |
+| ⑭ 存储空间 · 分类占用 / 分段占比 / 逐项清理 | <img src="preview/shot-14-dark.png" width="200"> | <img src="preview/shot-14-light.png" width="200"> |
+| ⑮ 搜索结果 · 本地 + 在线（MusicFree 插件） | <img src="preview/shot-15-dark.png" width="200"> | <img src="preview/shot-15-light.png" width="200"> |
+
+</details>
+
+**整张总览**：[深色十五屏](preview/shot-all.png) · [浅色十五屏](preview/shot-light.png) · [深浅对照长图](preview/shot-compare.png)
+
 ---
 
 ## 一、打开就跑
@@ -30,7 +69,7 @@ open SodaMusic/SodaMusic.xcodeproj        # macOS
 2. 选 iPhone 15 / 16 模拟器 → ⌘R。
 3. 首页自动列出 6 首歌并开始"播放"（演示时钟，走真实计时但没声音，见第五节）。
 
-> Windows 上先看 `preview/soda-preview.html`（浏览器直接打开）：十五个页面（首页 / 播放页 / 发现 / 歌单详情 / 歌手主页 / 评论弹层 / 播放队列 / 下载管理 / 播放历史 / 音源管理 / MusicFree 搜索 / 插件账号 / 锁屏实时活动 / 存储空间 / 搜索结果）的静态还原稿。
+> 没有 Xcode 的话先看上面的「界面预览」，或者打开 `preview/soda-preview.html` 玩可交互版。
 > 右上角有 **深色 / 浅色 / 对照** 三档：对照模式会把每一屏做成「深色 | 浅色」左右并列。
 > 不想开浏览器就看 `shot-all.png`（深色十五屏）、`shot-light.png`（浅色十五屏）、`shot-compare.png`（对照全景长图）。
 > 要逐屏发的话，`shot-01-dark` … `shot-15-light` 共 30 张单屏图，统一 418×886。
