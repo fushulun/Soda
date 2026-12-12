@@ -119,6 +119,33 @@ final class MFAccountStore: ObservableObject {
         accounts[pluginID]?.expired == true
     }
 
+    /// 连续验证失败计数（内存里，不落盘）
+    private var failureCounts: [String: Int] = [:]
+
+    /// 验证成功：清计数、清过期标记
+    func registerVerificationSuccess(_ pluginID: String) {
+        failureCounts.removeValue(forKey: pluginID)
+        clearExpired(pluginID)
+    }
+
+    /// 验证失败：只有「连续 2 次」且「登录超过 60 秒」才真的标过期。
+    /// 刚扫码完成时插件那边可能还没准备好，一次探不到不代表掉线。
+    @discardableResult
+    func registerVerificationFailure(_ pluginID: String, message: String? = nil) -> Bool {
+        let count = (failureCounts[pluginID] ?? 0) + 1
+        failureCounts[pluginID] = count
+
+        let loggedInAt = accounts[pluginID]?.loggedInAt ?? 0
+        let settled = Date().timeIntervalSince1970 - loggedInAt > 60
+        let looksExpired = message.map { MFAccountStore.looksLikeExpired($0) } ?? true
+
+        if count >= 2, settled, looksExpired {
+            markExpired(pluginID)
+            return true
+        }
+        return false
+    }
+
     func markExpired(_ pluginID: String) {
         guard var account = accounts[pluginID], account.session?.isEmpty == false else { return }
         guard account.expired != true else { return }
@@ -142,6 +169,7 @@ final class MFAccountStore: ObservableObject {
     }
 
     func logout(_ pluginID: String) {
+        failureCounts.removeValue(forKey: pluginID)
         guard var account = accounts[pluginID] else { return }
         account.session = nil
         account.nickname = nil

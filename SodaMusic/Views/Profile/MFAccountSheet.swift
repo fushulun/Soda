@@ -488,7 +488,7 @@ struct MFAccountSheet: View {
             load()
             player.show(toast: "已自动登录 \(plugin.name)")
         } else {
-            store.markExpired(plugin.id)
+            store.registerVerificationFailure(plugin.id)
             statusLine = live.isEmpty
                 ? "没有可用的会话：粘贴 Cookie 后再点自动登录"
                 : "验证失败：Cookie 可能过期了"

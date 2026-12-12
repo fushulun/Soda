@@ -595,15 +595,13 @@ final class MusicFreeEngine: ObservableObject {
 
         let result = await accountInfoDetailed(pluginID: pluginID)
         if result.info != nil {
-            MFAccountStore.shared.clearExpired(pluginID)
+            MFAccountStore.shared.registerVerificationSuccess(pluginID)
             return true
         }
-        if let error = result.error, MFAccountStore.looksLikeExpired(error) {
-            MFAccountStore.shared.markExpired(pluginID)
-            return false
-        }
-        // 网络类错误：不下结论，保持原状
-        return MFAccountStore.shared.isExpired(pluginID) == false
+
+        // 探不到不立刻判死：要连续两次、且登录已超过 60 秒
+        let marked = MFAccountStore.shared.registerVerificationFailure(pluginID, message: result.error)
+        return !marked
     }
 
     /// 扫码拿到的 session 其实是 Cookie 串；插件要求把它放进 userVariables 里对应的键
@@ -640,15 +638,29 @@ final class MusicFreeEngine: ObservableObject {
                 return (nil, (dict["message"] as? String) ?? "未登录")
             }
 
-            let nickname = (dict["nickname"] as? String) ?? (dict["userName"] as? String)
-            let avatar = dict["avatar"] as? String
+            // 各插件包装不同：有的直接给 nickname，有的塞在 data / profile / account 里
+            var body = dict
+            for key in ["data", "profile", "account", "user"] {
+                if let nested = dict[key] as? [String: Any] {
+                    body = nested
+                    break
+                }
+            }
+
+            let nickname = (body["nickname"] as? String)
+                ?? (body["userName"] as? String)
+                ?? (body["name"] as? String)
+                ?? (dict["nickname"] as? String)
+                ?? (dict["userName"] as? String)
+            let avatar = (body["avatar"] as? String) ?? (dict["avatar"] as? String)
+
             guard nickname != nil || avatar != nil else {
                 return (nil, "插件没有返回账号信息")
             }
 
             let info = MFAccountInfo(nickname: nickname,
                                      avatar: avatar,
-                                     vip: (dict["vipType"] as? Int ?? 0) > 0,
+                                     vip: (body["vipType"] as? Int ?? 0) > 0,
                                      raw: Self.prettyJSON(dict) ?? "{}")
             return (info, nil)
         } catch {
