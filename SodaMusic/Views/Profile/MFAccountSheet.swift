@@ -366,35 +366,74 @@ struct MFAccountSheet: View {
         pollTask?.cancel()
         pollTask = Task {
             var left = Int(expiresIn)
+            var rounds = 0
+
             while left > 0 {
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 if Task.isCancelled { return }
                 left -= 2
+                rounds += 1
                 await MainActor.run { remaining = max(0, left) }
 
-                guard let result = try? await engine.pollLogin(plugin.id, session: session) else { continue }
+                guard let result = try? await engine.pollLogin(plugin.id, session: session) else {
+                    continue
+                }
 
-                switch result.status {
-                case "success", "ok", "logged_in":
+                // 插件换了 session 或给了账号信息，都算"扫码那边有进展"
+                let newSession = result.session
+                let finished = result.status == "success" || result.info != nil
+                    || (newSession != nil && newSession != session)
+
+                if finished {
+                    let finalSession = newSession ?? session
                     await MainActor.run {
-                        store.saveSession(result.session ?? session,
+                        store.saveSession(finalSession,
                                           pluginID: plugin.id,
                                           platform: plugin.platform,
                                           info: result.info)
                         engine.invalidateRuntime(plugin.id)
-                        player.show(toast: "已登录 \(plugin.name)")
-                        resetQR()
-                        load()
                     }
-                    return
-                case "fail", "failed", "expired":
+
+                    // 有些插件 poll 只给 session，不给账号信息：再验一次才算数
+                    if await engine.verifyAccount(pluginID: plugin.id) || result.info != nil {
+                        await MainActor.run {
+                            if let info = result.info {
+                                store.updateProfile(info, pluginID: plugin.id)
+                            }
+                            store.clearExpired(plugin.id)
+                            pollTask = nil
+                            resetQR()
+                            load()
+                            player.show(toast: "已登录 \(plugin.name)")
+                        }
+                        return
+                    }
+                }
+
+                if result.status == "failed" {
                     await MainActor.run {
                         statusLine = "二维码已失效，换一张"
                         resetQR(keepStatus: true)
                     }
                     return
-                default:
-                    await MainActor.run { statusLine = "等待扫码确认…" }
+                }
+
+                // 每 3 轮（约 6 秒）兜底验一次：有些插件 poll 永远返回同一个值
+                if rounds % 3 == 0, await engine.verifyAccount(pluginID: plugin.id) {
+                    await MainActor.run {
+                        store.clearExpired(plugin.id)
+                        pollTask = nil
+                        resetQR()
+                        load()
+                        player.show(toast: "已登录 \(plugin.name)")
+                    }
+                    return
+                }
+
+                await MainActor.run {
+                    statusLine = result.status == "waiting"
+                        ? "等待扫码确认…"
+                        : "等待扫码确认… (\(result.status))"
                 }
             }
 

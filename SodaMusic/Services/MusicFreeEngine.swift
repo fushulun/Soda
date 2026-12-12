@@ -533,12 +533,15 @@ final class MusicFreeEngine: ObservableObject {
     /// 轮询扫码结果
     func pollLogin(_ pluginID: String, session: String) async throws -> (status: String, session: String?, info: MFAccountInfo?) {
         let runtime = try runtime(for: pluginID)
-        let result = try await call(runtime: runtime, method: "pollLoginStatus", args: [session])
 
-        guard let dict = result as? [String: Any] else {
-            return ("waiting", nil, nil)
+        // 两种调用形态都试：有的插件收裸字符串，有的收 { session }
+        var dict = try? await call(runtime: runtime, method: "pollLoginStatus", args: [session]) as? [String: Any]
+        if dict == nil {
+            dict = try? await call(runtime: runtime, method: "pollLoginStatus", args: [["session": session]]) as? [String: Any]
         }
-        let status = (dict["status"] as? String) ?? "waiting"
+        guard let dict else { return ("waiting", nil, nil) }
+
+        let status = Self.normalizeLoginStatus(dict)
         let newSession = dict["session"] as? String
 
         var info: MFAccountInfo?
@@ -549,6 +552,30 @@ final class MusicFreeEngine: ObservableObject {
                                  raw: Self.prettyJSON(account) ?? "{}")
         }
         return (status, newSession, info)
+    }
+
+    /// 把各家插件的状态值统一成 success / failed / waiting / 原始值
+    private static func normalizeLoginStatus(_ dict: [String: Any]) -> String {
+        // 给了账号信息：肯定是登录成功
+        if dict["accountInfo"] != nil || dict["account"] != nil { return "success" }
+
+        let value = dict["status"] ?? dict["state"] ?? dict["code"] ?? dict["result"]
+        let text: String
+        if let string = value as? String {
+            text = string.trimmingCharacters(in: .whitespaces).lowercased()
+        } else if let number = value as? NSNumber {
+            text = "code=\(number.intValue)"
+        } else {
+            return "waiting"
+        }
+
+        let successWords = ["success", "ok", "logged", "logined", "confirm", "confirmed", "done", "已确认", "成功"]
+        if successWords.contains(where: { text.contains($0) }) { return "success" }
+
+        let failWords = ["fail", "expired", "cancel", "error", "拒绝", "失效"]
+        if failWords.contains(where: { text.contains($0) }) { return "failed" }
+
+        return text
     }
 
     func accountInfo(pluginID: String) async -> MFAccountInfo? {
