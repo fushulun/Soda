@@ -606,6 +606,17 @@ final class MusicFreeEngine: ObservableObject {
         return MFAccountStore.shared.isExpired(pluginID) == false
     }
 
+    /// 扫码拿到的 session 其实是 Cookie 串；插件要求把它放进 userVariables 里对应的键
+    func sessionCookieKey(pluginID: String) -> String? {
+        let vars = userVariables(pluginID: pluginID)
+        let platform = (plugin(id: pluginID)?.platform ?? "").lowercased()
+        if !platform.isEmpty,
+           let exact = vars.first(where: { $0.key.lowercased() == platform + "cookie" }) {
+            return exact.key
+        }
+        return vars.first { $0.key.lowercased().contains("cookie") }?.key
+    }
+
     /// 扫码后探一下就绪状态：不依赖本地是否已存会话
     /// （verifyAccount 会先检查 isLoggedIn，扫码过程中恒为 false，用它永远探不到）
     func probeAccount(pluginID: String) async -> MFAccountInfo? {
@@ -621,8 +632,22 @@ final class MusicFreeEngine: ObservableObject {
             guard let dict = result as? [String: Any] else {
                 return (nil, "插件返回空账号信息")
             }
-            let info = MFAccountInfo(nickname: (dict["nickname"] as? String) ?? (dict["userName"] as? String),
-                                     avatar: dict["avatar"] as? String,
+
+            // 插件用 status 表示登录态：unauthenticated / fail 时不算拿到账号
+            let state = (dict["status"] as? String)?.lowercased()
+                ?? (dict["state"] as? String)?.lowercased() ?? ""
+            if state.contains("unauthenticated") || state == "fail" || state == "failed" {
+                return (nil, (dict["message"] as? String) ?? "未登录")
+            }
+
+            let nickname = (dict["nickname"] as? String) ?? (dict["userName"] as? String)
+            let avatar = dict["avatar"] as? String
+            guard nickname != nil || avatar != nil else {
+                return (nil, "插件没有返回账号信息")
+            }
+
+            let info = MFAccountInfo(nickname: nickname,
+                                     avatar: avatar,
                                      vip: (dict["vipType"] as? Int ?? 0) > 0,
                                      raw: Self.prettyJSON(dict) ?? "{}")
             return (info, nil)

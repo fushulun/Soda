@@ -386,11 +386,16 @@ struct MFAccountSheet: View {
 
                 if finished {
                     let finalSession = newSession ?? session
+                    let cookieKey = engine.sessionCookieKey(pluginID: plugin.id)
                     await MainActor.run {
                         store.saveSession(finalSession,
                                           pluginID: plugin.id,
                                           platform: plugin.platform,
                                           info: result.info)
+                        if let cookieKey {
+                            store.mergeVariable(cookieKey, value: finalSession,
+                                                pluginID: plugin.id, platform: plugin.platform)
+                        }
                         engine.invalidateRuntime(plugin.id)
                     }
 
@@ -421,11 +426,16 @@ struct MFAccountSheet: View {
                 // 每 3 轮（约 6 秒）兜底探一次：有些插件 poll 永远返回 pending
                 if rounds % 3 == 0, let info = await engine.probeAccount(pluginID: plugin.id) {
                     let finalSession = newSession ?? session
+                    let cookieKey = engine.sessionCookieKey(pluginID: plugin.id)
                     await MainActor.run {
                         store.saveSession(finalSession,
                                           pluginID: plugin.id,
                                           platform: plugin.platform,
                                           info: info)
+                        if let cookieKey {
+                            store.mergeVariable(cookieKey, value: finalSession,
+                                                pluginID: plugin.id, platform: plugin.platform)
+                        }
                         engine.invalidateRuntime(plugin.id)
                         store.clearExpired(plugin.id)
                         pollTask = nil
@@ -462,6 +472,9 @@ struct MFAccountSheet: View {
         // 先把扫码拿到的 session 存下来，再探
         if let session, !store.isLoggedIn(plugin.id) {
             store.saveSession(session, pluginID: plugin.id, platform: plugin.platform, info: nil)
+            if let key = engine.sessionCookieKey(pluginID: plugin.id) {
+                store.mergeVariable(key, value: session, pluginID: plugin.id, platform: plugin.platform)
+            }
             engine.invalidateRuntime(plugin.id)
         }
 

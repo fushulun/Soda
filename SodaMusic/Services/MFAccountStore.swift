@@ -96,6 +96,16 @@ final class MFAccountStore: ObservableObject {
         persist()
     }
 
+    /// 扫码成功后把 session 合并进插件要的 Cookie 变量
+    func mergeVariable(_ key: String, value: String, pluginID: String, platform: String) {
+        var account = accounts[pluginID] ?? MFAccount(pluginID: pluginID,
+                                                      platform: platform,
+                                                      variables: [:])
+        account.variables[key] = value
+        accounts[pluginID] = account
+        persist()
+    }
+
     /// 只更新账号展示信息，不动 session
     func updateProfile(_ info: MFAccountInfo, pluginID: String) {
         guard var account = accounts[pluginID] else { return }
