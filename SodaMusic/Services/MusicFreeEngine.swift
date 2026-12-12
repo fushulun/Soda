@@ -355,6 +355,12 @@ final class MusicFreeEngine: ObservableObject {
     func userPlaylists(pluginID: String, page: Int = 1) async throws -> [MFSheet] {
         let runtime = try runtime(for: pluginID)
 
+        // 插件没实现这个方法时，别抛 "is not a function"，直接说人话
+        if let exports = exportsValue(runtime),
+           exports.objectForKeyedSubscript("getUserPlaylists")?.isUndefined != false {
+            throw MFError.invalidResult("这个插件没有实现 getUserPlaylists，读不到账号歌单")
+        }
+
         await restoreSessionIfNeeded(pluginID: pluginID, runtime: runtime)
 
         let session = MFAccountStore.shared.account(for: pluginID)?.session
