@@ -35,6 +35,9 @@ struct ProfileScreen: View {
     @State private var showAutoMixOptions = false
     @State private var showQualityOptions = false
     @State private var showMixOptions = false
+    @State private var playlistsPlugin: MFPlugin?
+    @State private var sheetTarget: PlaylistTarget?
+    @State private var playlistsByPlugin: [String: [MFSheet]] = [:]
     @ObservedObject private var playbackSettings = PlaybackSettings.shared
 
     enum ProfileRoute: String, Identifiable {
@@ -53,6 +56,7 @@ struct ProfileScreen: View {
                 header
                 statsRow
                 favoriteCard
+                accountsSection
                 recentSection
                 settingsSection
                 Color.clear.frame(height: 150)
@@ -60,7 +64,26 @@ struct ProfileScreen: View {
             .padding(.top, 8)
         }
         .background(Soda.bg.ignoresSafeArea())
-        .task { storage.refresh() }
+        .task {
+            storage.refresh()
+            await loadAccountPlaylists()
+        }
+        .sheet(item: $playlistsPlugin) { plugin in
+            MFPlaylistsSheet(plugin: plugin)
+                .environmentObject(player)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+                .presentationCornerRadius(Soda.Radius.sheet)
+                .presentationBackground(Soda.bgElevated)
+        }
+        .sheet(item: $sheetTarget) { target in
+            MFSheetDetailView(plugin: target.plugin, sheet: target.sheet)
+                .environmentObject(player)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+                .presentationCornerRadius(Soda.Radius.sheet)
+                .presentationBackground(Soda.bgElevated)
+        }
         .confirmationDialog("与其他应用同时播放", isPresented: $showMixOptions, titleVisibility: .visible) {
             ForEach(AudioMixMode.allCases) { mode in
                 Button(mode.title + (playbackSettings.mixMode == mode ? " ✓" : "")) {
@@ -228,6 +251,203 @@ struct ProfileScreen: View {
             .padding(.horizontal, 20)
         }
         .buttonStyle(BounceButtonStyle())
+    }
+
+    // MARK: 音源账号 + 歌单
+
+    private struct PlaylistTarget: Identifiable {
+        let id: String
+        let plugin: MFPlugin
+        let sheet: MFSheet
+    }
+
+    private var loggedInPlugins: [MFPlugin] {
+        mfEngine.plugins.filter { accountsStore.isLoggedIn($0.id) }
+    }
+
+    private var accountsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                route = .musicfree
+            } label: {
+                SectionHeader(title: "我的音源账号",
+                              subtitle: loggedInPlugins.isEmpty
+                                  ? "去登录"
+                                  : "\(loggedInPlugins.count) 个已登录")
+            }
+            .buttonStyle(.plain)
+
+            if loggedInPlugins.isEmpty {
+                Button {
+                    route = .musicfree
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "person.badge.key")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Soda.textTertiary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("还没有登录音源账号")
+                                .font(.soda(13, .medium))
+                                .foregroundStyle(Soda.textSecond)
+                            Text("登录后这里会显示你的歌单")
+                                .font(.soda(10.5))
+                                .foregroundStyle(Soda.textTertiary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Soda.textTertiary)
+                    }
+                    .padding(14)
+                    .background(Soda.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Soda.ink(0.07), lineWidth: 0.7)
+                    )
+                    .padding(.horizontal, 20)
+                }
+                .buttonStyle(.plain)
+            } else {
+                VStack(spacing: 10) {
+                    ForEach(loggedInPlugins) { plugin in
+                        accountCard(plugin)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+    }
+
+    private func accountCard(_ plugin: MFPlugin) -> some View {
+        let account = accountsStore.account(for: plugin.id)
+        let sheets = playlistsByPlugin[plugin.id] ?? []
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                avatar(for: account)
+                    .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account?.nickname ?? plugin.name)
+                        .font(.soda(13.5, .semibold))
+                        .foregroundStyle(Soda.textPrimary)
+                        .lineLimit(1)
+                    Text("\(platformName(plugin.platform)) · \(sheets.isEmpty ? "读歌单" : "\(sheets.count) 个歌单")")
+                        .font(.soda(10.5))
+                        .foregroundStyle(Soda.textTertiary)
+                }
+
+                Spacer(minLength: 4)
+
+                Button {
+                    playlistsPlugin = plugin
+                } label: {
+                    Text("全部歌单")
+                        .font(.soda(11, .semibold))
+                        .foregroundStyle(Soda.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Soda.accent.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(12)
+
+            if !sheets.isEmpty {
+                Divider().overlay(Soda.divider).padding(.leading, 12)
+
+                ForEach(sheets.prefix(3)) { sheet in
+                    Button {
+                        sheetTarget = PlaylistTarget(id: "\(plugin.id)#\(sheet.id)",
+                                                     plugin: plugin,
+                                                     sheet: sheet)
+                    } label: {
+                        HStack(spacing: 10) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Soda.brandGradient.opacity(0.75))
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "music.note.list")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.black.opacity(0.65))
+                            }
+
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(sheet.title)
+                                    .font(.soda(12, .medium))
+                                    .foregroundStyle(Soda.textPrimary)
+                                    .lineLimit(1)
+                                Text(sheet.worksNum > 0 ? "\(sheet.worksNum) 首" : "歌单")
+                                    .font(.soda(9.5))
+                                    .foregroundStyle(Soda.textTertiary)
+                            }
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Soda.textTertiary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .background(Soda.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Soda.ink(0.07), lineWidth: 0.7)
+        )
+    }
+
+    @ViewBuilder
+    private func avatar(for account: MFAccount?) -> some View {
+        if let raw = account?.avatar, let url = URL(string: raw) {
+            AsyncImage(url: url) { phase in
+                if case .success(let image) = phase {
+                    image.resizable().scaledToFill()
+                } else {
+                    fallbackAvatar
+                }
+            }
+            .clipShape(Circle())
+        } else {
+            fallbackAvatar
+        }
+    }
+
+    private var fallbackAvatar: some View {
+        Circle()
+            .fill(Soda.brandGradient)
+            .overlay(
+                Image(systemName: "person.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.black.opacity(0.7))
+            )
+    }
+
+    private func platformName(_ key: String) -> String {
+        switch key.lowercased() {
+        case "netease", "wy": return "网易云"
+        case "qq", "tx": return "QQ 音乐"
+        case "kugou", "kg": return "酷狗"
+        case "qishui", "qs": return "汽水音乐"
+        case "kuwo", "kw": return "酷我"
+        case "migu", "mg": return "咪咕"
+        default: return key
+        }
+    }
+
+    private func loadAccountPlaylists() async {
+        for plugin in loggedInPlugins {
+            guard playlistsByPlugin[plugin.id] == nil else { continue }
+            if let sheets = try? await MusicFreeEngine.shared.userPlaylists(pluginID: plugin.id) {
+                playlistsByPlugin[plugin.id] = sheets
+            }
+        }
     }
 
     // MARK: 最近播放
