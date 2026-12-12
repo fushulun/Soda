@@ -600,6 +600,12 @@ final class MusicFreeEngine: ObservableObject {
         return MFAccountStore.shared.isExpired(pluginID) == false
     }
 
+    /// 扫码后探一下就绪状态：不依赖本地是否已存会话
+    /// （verifyAccount 会先检查 isLoggedIn，扫码过程中恒为 false，用它永远探不到）
+    func probeAccount(pluginID: String) async -> MFAccountInfo? {
+        await accountInfoDetailed(pluginID: pluginID).info
+    }
+
     func accountInfoDetailed(pluginID: String) async -> (info: MFAccountInfo?, error: String?) {
         guard let runtime = try? runtime(for: pluginID) else {
             return (nil, "runtime 不可用")

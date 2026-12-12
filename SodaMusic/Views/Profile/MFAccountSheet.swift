@@ -394,8 +394,8 @@ struct MFAccountSheet: View {
                         engine.invalidateRuntime(plugin.id)
                     }
 
-                    // 有些插件 poll 只给 session，不给账号信息：再验一次才算数
-                    if await engine.verifyAccount(pluginID: plugin.id) || result.info != nil {
+                    // 有些插件 poll 只给 session，不给账号信息：再探一次才算数
+                    if await engine.probeAccount(pluginID: plugin.id) != nil || result.info != nil {
                         await MainActor.run {
                             if let info = result.info {
                                 store.updateProfile(info, pluginID: plugin.id)
@@ -418,9 +418,15 @@ struct MFAccountSheet: View {
                     return
                 }
 
-                // 每 3 轮（约 6 秒）兜底验一次：有些插件 poll 永远返回同一个值
-                if rounds % 3 == 0, await engine.verifyAccount(pluginID: plugin.id) {
+                // 每 3 轮（约 6 秒）兜底探一次：有些插件 poll 永远返回 pending
+                if rounds % 3 == 0, let info = await engine.probeAccount(pluginID: plugin.id) {
+                    let finalSession = newSession ?? session
                     await MainActor.run {
+                        store.saveSession(finalSession,
+                                          pluginID: plugin.id,
+                                          platform: plugin.platform,
+                                          info: info)
+                        engine.invalidateRuntime(plugin.id)
                         store.clearExpired(plugin.id)
                         pollTask = nil
                         resetQR()
@@ -442,6 +448,7 @@ struct MFAccountSheet: View {
     }
 
     /// 不扫码的登录方式：用已保存的会话 / Cookie 直接验一次
+    @MainActor
     private func autoLogin(saved: Bool = false) async {
         // 先把输入框里没保存的内容一起带上，免得用户填完忘点保存
         let live = values.filter { !$0.value.isEmpty }
@@ -452,7 +459,13 @@ struct MFAccountSheet: View {
 
         statusLine = saved ? "已保存，正在验证…" : "正在用已保存的会话验证…"
 
-        if await engine.verifyAccount(pluginID: plugin.id) {
+        // 先把扫码拿到的 session 存下来，再探
+        if let session, !store.isLoggedIn(plugin.id) {
+            store.saveSession(session, pluginID: plugin.id, platform: plugin.platform, info: nil)
+            engine.invalidateRuntime(plugin.id)
+        }
+
+        if await engine.probeAccount(pluginID: plugin.id) != nil {
             store.clearExpired(plugin.id)
             if let info = await engine.accountInfo(pluginID: plugin.id) {
                 store.updateProfile(info, pluginID: plugin.id)
