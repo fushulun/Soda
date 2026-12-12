@@ -179,8 +179,8 @@ struct MFAccountSheet: View {
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 190, height: 190)
-                        .padding(12)
+                        .frame(width: 250, height: 250)
+                        .padding(10)
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                     if let qrHint {
@@ -203,17 +203,33 @@ struct MFAccountSheet: View {
                             .foregroundStyle(Soda.accent)
                     }
 
-                    Button {
-                        Task { await fetchQR() }
-                    } label: {
-                        Text("换一张")
-                            .font(.soda(11.5, .semibold))
-                            .foregroundStyle(Soda.textSecond)
+                    HStack(spacing: 8) {
+                        Button {
+                            Task { await fetchQR() }
+                        } label: {
+                            Text("换一张")
+                                .font(.soda(11.5, .semibold))
+                                .foregroundStyle(Soda.textSecond)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Soda.ink(0.06)))
+                        }
+                        .buttonStyle(BounceButtonStyle())
+
+                        Button {
+                            Task { await autoLogin() }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "bolt.fill").font(.system(size: 9, weight: .bold))
+                                Text("自动登录").font(.soda(11.5, .bold))
+                            }
+                            .foregroundStyle(.black)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
-                            .background(Capsule().fill(Soda.ink(0.06)))
+                            .background(Capsule().fill(Soda.accent))
+                        }
+                        .buttonStyle(BounceButtonStyle())
                     }
-                    .buttonStyle(BounceButtonStyle())
                 }
                 .frame(maxWidth: .infinity)
             } else {
@@ -286,7 +302,7 @@ struct MFAccountSheet: View {
                                     pluginID: plugin.id,
                                     platform: plugin.platform)
                 engine.invalidateRuntime(plugin.id)
-                player.show(toast: "已保存，下次解析生效")
+                Task { await autoLogin(saved: true) }
             } label: {
                 Text("保存")
                     .font(.soda(12.5, .bold))
@@ -336,7 +352,7 @@ struct MFAccountSheet: View {
             session = result.session
             qrHint = result.hint
             remaining = Int(result.expiresIn)
-            qrImage = QRCode.image(from: result.qrText ?? result.session)
+            qrImage = await QRCode.image(from: result.qrText ?? result.session)
             startPolling(session: result.session, expiresIn: result.expiresIn)
         } catch {
             statusLine = nil
@@ -386,6 +402,34 @@ struct MFAccountSheet: View {
         }
     }
 
+    /// 不扫码的登录方式：用已保存的会话 / Cookie 直接验一次
+    private func autoLogin(saved: Bool = false) async {
+        // 先把输入框里没保存的内容一起带上，免得用户填完忘点保存
+        let live = values.filter { !$0.value.isEmpty }
+        if !live.isEmpty {
+            store.saveVariables(live, pluginID: plugin.id, platform: plugin.platform)
+            engine.invalidateRuntime(plugin.id)
+        }
+
+        statusLine = saved ? "已保存，正在验证…" : "正在用已保存的会话验证…"
+
+        if await engine.verifyAccount(pluginID: plugin.id) {
+            store.clearExpired(plugin.id)
+            if let info = await engine.accountInfo(pluginID: plugin.id) {
+                store.updateProfile(info, pluginID: plugin.id)
+            }
+            pollTask?.cancel()
+            resetQR()
+            load()
+            player.show(toast: "已自动登录 \(plugin.name)")
+        } else {
+            store.markExpired(plugin.id)
+            statusLine = live.isEmpty
+                ? "没有可用的会话：粘贴 Cookie 后再点自动登录"
+                : "验证失败：Cookie 可能过期了"
+        }
+    }
+
     private func resetQR(keepStatus: Bool = false) {
         pollTask?.cancel()
         pollTask = nil
@@ -399,18 +443,66 @@ struct MFAccountSheet: View {
 // MARK: - 二维码
 
 enum QRCode {
-    static func image(from text: String, size: CGFloat = 240) -> UIImage? {
+
+    /// 插件给的可能是：二维码文本 / data:image base64 / 图片 URL
+    static func image(from raw: String, size: CGFloat = 300) async -> UIImage? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+
+        // 插件直接给图片
+        if text.hasPrefix("data:image") {
+            if let comma = text.firstIndex(of: ","),
+               let data = Data(base64Encoded: String(text[text.index(after: comma)...])),
+               let image = UIImage(data: data) {
+                return image
+            }
+        }
+        if text.lowercased().hasPrefix("http"),
+           text.lowercased().hasSuffix(".png") || text.lowercased().hasSuffix(".jpg") || text.lowercased().hasSuffix(".jpeg") {
+            if let url = URL(string: text),
+               let (data, _) = try? await URLSession.shared.data(from: url),
+               let image = UIImage(data: data) {
+                return image
+            }
+        }
+
+        return make(text: text, size: size)
+    }
+
+    /// 生成二维码。
+    /// 关键点：CIFilter 出来的图**没有静区（quiet zone）**，直接贴出来很多扫码器都会失败，
+    /// 所以这里手动留 4 个模块的白边，并按整数倍最近邻放大（插值会把边缘糊掉）。
+    static func make(text: String, size: CGFloat) -> UIImage? {
+        guard !text.isEmpty else { return nil }
+
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
 
         guard let output = filter.outputImage else { return nil }
-        let scale = size / output.extent.width
-        let scaled = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let moduleCount = output.extent.width
 
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(scaled, from: scaled.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
+        let quiet: CGFloat = 4
+        let totalModules = moduleCount + quiet * 2
+        let scale = max(1, (size / totalModules).rounded(.down))
+        let canvas = totalModules * scale
+
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        guard let core = context.createCGImage(output, from: output.extent) else { return nil }
+
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = true
+
+        return UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas), format: format).image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: canvas, height: canvas))
+
+            ctx.cgContext.interpolationQuality = .none
+            ctx.cgContext.draw(core, in: CGRect(x: quiet * scale,
+                                               y: quiet * scale,
+                                               width: moduleCount * scale,
+                                               height: moduleCount * scale))
+        }
     }
 }
