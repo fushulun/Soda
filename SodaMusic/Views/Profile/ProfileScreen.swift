@@ -41,7 +41,7 @@ struct ProfileScreen: View {
     @ObservedObject private var playbackSettings = PlaybackSettings.shared
 
     enum ProfileRoute: String, Identifiable {
-        case history, downloads, sources, musicfree, playlists, storage, accounts, myPlaylists, localMusic, stats, cacheLimit
+        case history, downloads, sources, musicfree, playlists, storage, accounts, myPlaylists, localMusic, stats, cacheLimit, nativeAccounts
         var id: String { rawValue }
     }
 
@@ -57,6 +57,7 @@ struct ProfileScreen: View {
                 statsRow
                 favoriteCard
                 accountsSection
+                nativeAccountsSection
                 recentSection
                 settingsSection
                 Color.clear.frame(height: 150)
@@ -124,6 +125,7 @@ struct ProfileScreen: View {
             case .playlists: CollectedPlaylistsScreen()
             case .storage:   StorageScreen()
             case .accounts:  AccountsScreen()
+            case .nativeAccounts: NativeAccountsScreen()
             case .myPlaylists: UserPlaylistsScreen()
             case .localMusic: LocalMusicScreen()
             case .stats:     StatsScreen()
@@ -263,6 +265,50 @@ struct ProfileScreen: View {
 
     private var loggedInPlugins: [MFPlugin] {
         mfEngine.plugins.filter { accountsStore.isLoggedIn($0.id) }
+    }
+
+    /// 原生四平台扫码登录入口：与插件账号分开，凭证存本机钥匙串。
+    private var nativeAccountsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                route = .nativeAccounts
+            } label: {
+                SectionHeader(title: "原生平台账号",
+                              subtitle: NativeAccountStore.shared.accounts.isEmpty
+                                  ? "扫码登录网易云 / QQ / 酷狗 / 汽水"
+                                  : "\(NativeAccountStore.shared.accounts.count) 个已登录")
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                route = .nativeAccounts
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "qrcode.viewfinder")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Soda.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("扫码登录并读取平台歌单")
+                            .font(.soda(13, .medium))
+                            .foregroundStyle(Soda.textSecond)
+                        Text("不依赖音源插件，账号可分别切换")
+                            .font(.soda(10.5))
+                            .foregroundStyle(Soda.textTertiary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Soda.textTertiary)
+                }
+                .padding(14)
+                .background(Soda.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Soda.ink(0.07), lineWidth: 0.7)
+                )
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var accountsSection: some View {
