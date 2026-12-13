@@ -329,7 +329,7 @@ final class QQNative {
         }
         guard parts.count >= 5 else { return nil }
         let url = parts.dropFirst().first { $0.hasPrefix("https://") || $0.hasPrefix("http://") }
-        return (parts[0], url, parts.last)
+        return (parts[0], url, parts.last ?? "")
     }
 
     private static func extractCode(from text: String) -> String? {

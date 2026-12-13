@@ -173,7 +173,7 @@ final class QishuiNative: ObservableObject {
 
     private var accountCookie: String {
         if let stored = credentials["cookie"], !stored.isEmpty { return stored }
-        var jar = credentials.filter { $0.key != "cookie" && $0.key != "nickname" && $0.key != "avatar" }
+        let jar = credentials.filter { $0.key != "cookie" && $0.key != "nickname" && $0.key != "avatar" }
         return jar.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "; ")
     }
 

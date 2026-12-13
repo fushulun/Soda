@@ -104,7 +104,7 @@ enum NativeCredentialStore {
     private static let account = "accounts.v1"
 
     static func load() -> [NativeAccount] {
-        var query: [String: Any] = [
+        let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
